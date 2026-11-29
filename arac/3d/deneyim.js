@@ -92,6 +92,20 @@ if (onizleme && !sade && !kucuk && !veriAz && !hareketAz && 'IntersectionObserve
   }, { threshold: 0.35 }).observe(onizleme)
 }
 
+/* ---- Sürprizler: tıklanan yerlerde 3D efekt (sahne.js dinler) ---- */
+if (!sade && !hareketAz) {
+  const gonder = (tur, e) => dispatchEvent(new CustomEvent('bilmat-surpriz', { detail: { tur, x: e.clientX || undefined, y: e.clientY || undefined } }))
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a, button')
+    if (!a) return
+    const href = a.getAttribute('href') || ''
+    if (a.matches('[data-video-ac], [data-video]')) gonder('video', e)
+    else if (a.matches('[data-buyut]')) gonder('resim', e)
+    else if (a.matches('[data-indir]') || /\.pdf$/i.test(href)) gonder('indir', e)
+    else if (href.startsWith('#') && href.length > 1) gonder('menu', e)
+  }, true)
+}
+
 /* ---- 3D sahne ---- */
 if (!sade) {
   import('./sahne.js')

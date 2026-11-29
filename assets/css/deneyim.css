@@ -447,3 +447,25 @@ main, footer.alt { position: relative; z-index: 2; }
 .canli .sahne-arasi { height: 62vh; }
 .sade .sahne-arasi { display: none; }
 @media (max-width: 767px) { .canli .sahne-arasi { height: 56vh; } .istatistik b { font-size: 1.2rem; } }
+
+/* ---- Sürpriz efektler (v6): video ve büyütme pencerelerinde neon çerçeve, tarama ışığı ---- */
+.canli .pencere { background: rgba(3, 5, 14, .76); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+@media (prefers-reduced-motion: no-preference) {
+  .canli .video-pencere.flex #video { animation: neon-cerceve 2.4s ease-out both; }
+  .canli .video-pencere.flex .video-ic { animation: portal-ac .55s cubic-bezier(.2, .9, .25, 1.15) both; }
+  .canli #buyutme.flex #buyutme-alan { position: relative; }
+  .canli #buyutme.flex #buyutme-alan::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 120px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(34, 211, 238, .22) 70%, rgba(167, 139, 250, .55) 98%, transparent);
+    mix-blend-mode: screen; animation: tarama 1.1s ease-in-out both; }
+  .canli #buyutme.flex .buyutme-ic { animation: portal-ac .45s cubic-bezier(.2, .9, .25, 1.1) both; }
+}
+@keyframes portal-ac { from { opacity: 0; transform: scale(.86) translateY(14px); filter: brightness(2.2) saturate(1.6); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes neon-cerceve {
+  0% { box-shadow: 0 0 0 2px #22D3EE, 0 0 40px 8px rgba(34, 211, 238, .8), 0 0 120px 30px rgba(139, 92, 246, .6); }
+  35% { box-shadow: 0 0 0 2px #E879F9, 0 0 34px 6px rgba(232, 121, 249, .6), 0 0 90px 18px rgba(99, 102, 241, .45); }
+  100% { box-shadow: 0 0 0 1px rgba(167, 139, 250, .5), 0 0 26px 2px rgba(139, 92, 246, .35), var(--golge); }
+}
+@keyframes tarama { from { transform: translateY(-120px); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(calc(100vh - 40px)); opacity: 0; } }
+
+.efekt-tuval { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 75; pointer-events: none; }
+.sade .efekt-tuval { display: none; }

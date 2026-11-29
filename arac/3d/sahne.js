@@ -195,7 +195,8 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     faz.push(rnd())
   }
   const kabinKonum = (m, h) => h.set(kabinX(m.ogr) + ((m.kabinSira % 3) - 1) * 0.5, ZEMIN + 0.2 + Math.floor(m.kabinSira / 3) * 0.22, kabinZ)
-  const besKonum = (m, h) => h.set(BX[m.bas] + ((m.besSira % 5) - 2) * 0.47 * (K ? 0.8 : 1), MOD_Y + Math.floor(m.besSira / 5) * 0.18, besleyiciZ)
+  // Modüller arama boyunca öğretmen kabininde (rafta) bekler; kafalar dersi doğrudan raftan alır
+  const besKonum = (m, h) => kabinKonum(m, h)
   const yuva = (r, c, h) => h.set(kolX(c), MOD_Y, satZ(r))
 
   /* ---------- Açılış: logo renklerinde 3D küp; açılınca içinden hacimli, neon haleli "BM" çıkar ---------- */
@@ -369,7 +370,12 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       g.fillRect(3, 15.6, 20, 1.6); g.fillRect(3, 11.5, 1.6, 5.7); g.fillRect(21.4, 11.5, 1.6, 5.7)
     }),
     hucre((g) => { g.font = '900 19px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 13, 9.8) }), // SSS
-    hucre((g) => { g.font = '900 13px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BM', 13, 9.4) }) // İletişim: kapanış
+    hucre((g) => { // İletişim: kapanış, piksel harflerle BM (harfler arası açık, kenarlar keskin)
+      g.fillRect(1, 2, 3, 14); g.fillRect(1, 2, 8, 3); g.fillRect(1, 8, 8, 2); g.fillRect(1, 13, 9, 3)
+      g.fillRect(8, 3, 3, 5); g.fillRect(9, 10, 3, 5)
+      g.fillRect(14, 2, 3, 14); g.fillRect(22, 2, 3, 14)
+      for (let k = 0; k < 3; k++) { g.fillRect(17 + k, 3 + k * 2, 1, 3); g.fillRect(21 - k, 3 + k * 2, 1, 3) }
+    })
   ]
   const sira = Array.from({ length: N }, (_, i) => i)
   for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [sira[i], sira[j]] = [sira[j], sira[i]] }
@@ -377,15 +383,23 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
   function sekilPoz(sI, i, out, zaman) {
     const S = SEKILLER[sI], rk = derece[i]
     if (rk >= S.length) return false
-    const [cx, cy] = S[rk], sc = K ? 0.66 : 1
+    const [cx, cy] = S[rk], sc = (K ? 0.66 : 1) * (sI === SEKILLER.length - 1 ? (K ? 0.8 : 0.84) : 1)
     const x = (cx - SW / 2 + 0.5) * PX * sc, y = (SH / 2 - cy - 0.5) * PY * sc
-    const z = Math.sin(zaman * 1.8 + cx * 0.45 + cy * 0.3) * 0.07
-    const a = Math.sin(zaman * 0.3 + sI) * 0.28, ca = Math.cos(a), sa = Math.sin(a)
+    const son_ = sI === SEKILLER.length - 1 ? 0.3 : 1
+    const z = Math.sin(zaman * 1.8 + cx * 0.45 + cy * 0.3) * 0.07 * son_
+    const a = Math.sin(zaman * 0.3 + sI) * 0.28 * son_, ca = Math.cos(a), sa = Math.sin(a)
     out.set(x * ca + z * sa, SEKIL_Y + y, -x * sa + z * ca + SEKIL_Z)
     return true
   }
   const parkPoz = (m, out) => yuva(m.r, m.yeniC, out)
   let sekilOdak = 0
+  let sonBm = 0
+  const renk2 = new Color(), renk3 = new Color()
+  // BM'nin arkasında yumuşak logo ışığı
+  const bmIsik = new Mesh(new PlaneGeometry(K ? 13 : 17, K ? 9 : 11.5), new MeshBasicMaterial({
+    map: new CanvasTexture(tuvalYap(128, 128, (g, w_, h_) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(139,92,246,0.9)'); gr.addColorStop(0.45, 'rgba(99,102,241,0.35)'); gr.addColorStop(1, 'rgba(34,211,238,0)'); g.fillStyle = gr; g.fillRect(0, 0, w_, h_) })),
+    transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+  bmIsik.position.set(0, SEKIL_Y, SEKIL_Z - 1.4); bmIsik.visible = false; sahne.add(bmIsik)
 
 
   /* ---------- Neon şeritler ve ışık hüzmeleri ---------- */
@@ -474,6 +488,78 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     if (w && !K && w / h >= 0.9) { const ox = -w * 0.16 * (1 - sekilOdak); if (Math.abs(ox - sonOx) > 0.5) { sonOx = ox; kamera.setViewOffset(w, h, ox, 0, w, h) } }
   }
   let sonOx = 0
+  // Sürpriz efektler: sayfa 'bilmat-surpriz' olayı gönderir (menü, video, büyütme, indirme, kılavuz).
+  // İçeriğin ve pencerelerin ÜSTÜNDE görünsün diye ayrı, şeffaf, küçük bir efekt tuvali; yalnız efekt sürerken çizilir.
+  let warpBas = -99, warpAktif = false
+  const EF = { r: null, sahne: null, kam: null, nokta: null, halkalar: [], parlamalar: [], patlar: [], sira: 0, calisiyor: false }
+  const EN = K ? 90 : 160, EB = 6
+  const efPoz = new Float32Array(EN * EB * 3).fill(-999), efRenk = new Float32Array(EN * EB * 3)
+  const efYon = Array.from({ length: EN }, () => { const u = rnd() * 2 - 1, th = rnd() * 6.283, s_ = Math.sqrt(1 - u * u); return new Vector3(s_ * Math.cos(th), u, s_ * Math.sin(th)).multiplyScalar(0.45 + rnd()) })
+  function efKur() {
+    const tv = document.createElement('canvas'); tv.className = 'efekt-tuval'; tv.setAttribute('aria-hidden', 'true'); document.body.appendChild(tv)
+    EF.r = new WebGLRenderer({ canvas: tv, alpha: true, antialias: false, powerPreference: 'low-power', premultipliedAlpha: true })
+    EF.r.setPixelRatio(Math.min(devicePixelRatio || 1, K ? 1 : 1.5)); EF.r.setClearColor(0x000000, 0)
+    EF.sahne = new Scene(); EF.kam = new PerspectiveCamera(50, 1, 0.1, 100); EF.kam.position.set(0, 0, 10)
+    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(efPoz, 3)); g.setAttribute('color', new Float32BufferAttribute(efRenk, 3))
+    EF.nokta = new Points(g, new PointsMaterial({ size: 0.075, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+    EF.nokta.frustumCulled = false; EF.sahne.add(EF.nokta)
+    const parDoku = new CanvasTexture(tuvalYap(64, 64, (c, w_, h_) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w_, h_) }))
+    for (let b = 0; b < EB; b++) {
+      const h_ = new Mesh(new RingGeometry(0.92, 1, 64), new MeshBasicMaterial({ transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+      const f_ = new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial({ map: parDoku, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+      h_.visible = f_.visible = false; EF.sahne.add(h_, f_); EF.halkalar.push(h_); EF.parlamalar.push(f_)
+      EF.patlar.push({ bas: -99, x: 0, y: 0, renk: new Color(), guc: 1 })
+    }
+    efBoyut(); addEventListener('resize', efBoyut, { passive: true })
+  }
+  function efBoyut() { if (!EF.r) return; EF.r.setSize(innerWidth, innerHeight, false); EF.kam.aspect = innerWidth / innerHeight; EF.kam.updateProjectionMatrix() }
+  function efPatlat(x, y, renk_, guc) {
+    if (!EF.r) efKur()
+    const yy = Math.tan(25 * Math.PI / 180) * 10
+    const p_ = EF.patlar[EF.sira]; EF.sira = (EF.sira + 1) % EB
+    p_.bas = performance.now(); p_.x = (x / innerWidth * 2 - 1) * yy * EF.kam.aspect; p_.y = -(y / innerHeight * 2 - 1) * yy; p_.renk.set(renk_); p_.guc = guc
+    if (!EF.calisiyor) { EF.calisiyor = true; requestAnimationFrame(efKare) }
+  }
+  function efKare(simdi) {
+    let canli_ = false
+    for (let b = 0; b < EB; b++) {
+      const p_ = EF.patlar[b], yas = (performance.now() - p_.bas) / 1300, hl = EF.halkalar[b], fl = EF.parlamalar[b]
+      if (yas < 0 || yas > 1) { hl.visible = fl.visible = false; for (let j = 0; j < EN; j++) efPoz[(b * EN + j) * 3 + 1] = -999; continue }
+      canli_ = true
+      const yr = 1 - Math.exp(-yas * 4.5), sn = (1 - yas) * (1 - yas) * 1.7
+      for (let j = 0; j < EN; j++) {
+        const dy = efYon[j], k = (b * EN + j) * 3
+        efPoz[k] = p_.x + dy.x * yr * 2.6 * p_.guc; efPoz[k + 1] = p_.y + dy.y * yr * 2.6 * p_.guc - yas * yas * 1.2; efPoz[k + 2] = dy.z * yr * 2.6 * p_.guc
+        efRenk[k] = p_.renk.r * sn; efRenk[k + 1] = p_.renk.g * sn; efRenk[k + 2] = p_.renk.b * sn
+      }
+      hl.visible = true; hl.position.set(p_.x, p_.y, 0); hl.scale.setScalar(0.1 + yr * 3.2 * p_.guc); hl.material.color.copy(p_.renk); hl.material.opacity = (1 - yas) * 0.85
+      const fy = yas / 0.3; fl.visible = fy < 1; fl.position.set(p_.x, p_.y, 0.1); fl.scale.setScalar(0.4 + fy * 1.6 * p_.guc); fl.material.color.copy(p_.renk); fl.material.opacity = (1 - fy) * 0.9
+    }
+    EF.nokta.geometry.attributes.position.needsUpdate = true; EF.nokta.geometry.attributes.color.needsUpdate = true
+    EF.r.render(EF.sahne, EF.kam)
+    if (canli_) requestAnimationFrame(efKare); else { EF.calisiyor = false; EF.r.clear() }
+  }
+  addEventListener('bilmat-surpriz', (e) => {
+    const d_ = e.detail || {}, x = d_.x ?? innerWidth / 2, y = d_.y ?? innerHeight / 2
+    sonKaydirma = performance.now()
+    if (d_.tur === 'menu') { efPatlat(x, y, NEON[(Math.random() * NEON.length) | 0], 0.7); warpBas = performance.now() }
+    else if (d_.tur === 'video') {
+      warpBas = performance.now()
+      setTimeout(() => {
+        const v_ = document.getElementById('video'), r = v_ && v_.getBoundingClientRect()
+        const kose = r && r.width ? [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]] : [[innerWidth * 0.3, innerHeight * 0.3], [innerWidth * 0.7, innerHeight * 0.3], [innerWidth * 0.7, innerHeight * 0.7], [innerWidth * 0.3, innerHeight * 0.7]]
+        const renkler = ['#22D3EE', '#E879F9', '#A78BFA', '#34D399']
+        kose.forEach(([kx, ky], i) => setTimeout(() => efPatlat(kx, ky, renkler[i], 0.55), i * 110))
+      }, 260)
+    }
+    else if (d_.tur === 'resim') { efPatlat(x, y, '#67E8F9', 0.8); setTimeout(() => efPatlat(innerWidth / 2, innerHeight / 2, '#A78BFA', 1.1), 280) }
+    else if (d_.tur === 'indir') { efPatlat(x, y, '#FBBF24', 0.8); setTimeout(() => efPatlat(x, y, '#34D399', 0.5), 160) }
+  })
+  function warpUygula() {
+    const wy = (performance.now() - warpBas) / 950, taban = K || w / h < 0.9 ? 52 : 38
+    if (wy >= 0 && wy < 1) { kamera.fov = taban + 16 * Math.sin(wy * Math.PI) * (1 - wy * 0.5); kamera.updateProjectionMatrix(); warpAktif = true }
+    else if (warpAktif) { kamera.fov = taban; kamera.updateProjectionMatrix(); warpAktif = false }
+  }
   if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', (e) => { fare.hx = e.clientX / innerWidth - 0.5; fare.hy = e.clientY / innerHeight - 0.5 }, { passive: true })
   else if (window.DeviceOrientationEvent) addEventListener('deviceorientation', (e) => { if (e.gamma != null) { fare.hx = Math.max(-0.5, Math.min(0.5, e.gamma / 60)); fare.hy = Math.max(-0.5, Math.min(0.5, (e.beta - 45) / 90)) } }, { passive: true })
 
@@ -485,7 +571,6 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     const eKabin = (i) => yumusak(1.35 + faz[i] * 0.5, 1.95 + faz[i] * 0.5, T) // alan → kabin
     const eKabinGor = yumusak(1.3, 1.8, T) * (1 - yumusak(5.9, 6.3, T))
     const eLazer = sinirla((T - 2.45) / 0.65)          // 2.45 → 3.1
-    const eBes = (i) => yumusak(3.2 + faz[i] * 0.35, 3.55 + faz[i] * 0.35, T) // kabin → besleyici
     const eKafa = yumusak(3.3, 3.8, T) * (1 - yumusak(5.95, 6.35, T))
     const tau = sinirla((T - 3.85) / 2.0)               // arama 3.85 → 5.85
     const eSup = sinirla((T - 5.85) / 0.35)             // onay süpürmesi
@@ -507,8 +592,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
         A.set(a.x + Math.sin(zaman * 0.4 + faz[i] * 9) * 0.25 * (1 - k), a.y, a.z)
         kabinKonum(m, B); A.lerp(B, k); A.y += Math.sin(k * Math.PI) * 1.2; don = 1 - k
       } else if (tau <= 0 || zaman < 0) { // kabin → besleyici
-        const k = eBes(i)
-        kabinKonum(m, A); besKonum(m, B); A.lerp(B, k); A.y += Math.sin(k * Math.PI) * 1.6
+        kabinKonum(m, A)
       } else { // arama: taşıyıcı kafalar
         const [w0, w1] = m.pencere
         const u = sinirla((tau - w0) / (w1 - w0))
@@ -544,7 +628,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
         const dB = sekilPoz(sB, i, v, zaman) ? 1 : 0
         if (!dB) parkPoz(m, v)
         A.lerpVectors(B, v, wS); A.z += Math.sin(wS * Math.PI) * 1.6 * (faz[i] - 0.35)
-        dik = karis(dA, dB, wS); yaw = Math.sin(zaman * 0.3 + Math.floor(T)) * 0.28
+        dik = karis(dA, dB, wS); yaw = Math.sin(zaman * 0.3 + Math.floor(T)) * 0.28 * (1 - 0.7 * yumusak(12.45, 12.9, T))
       }
       if (don > 0) {
         const r = donus[i], h = hiz[i]
@@ -571,7 +655,25 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       })
       ledler.instanceColor.needsUpdate = true
       ledKirli = eSup > 0 && eSup < 1
+      sonBm = -1
     }
+    // Kapanış: BM'yi oluşturan modüller logonun renk geçişini alır, ötekiler söner
+    const bmG = yumusak(12.45, 12.9, T)
+    if (Math.abs(bmG - sonBm) > 0.025 || (bmG === 0 && sonBm > 0) || (bmG === 1 && sonBm < 1)) {
+      sonBm = bmG
+      const S = SEKILLER[SEKILLER.length - 1]
+      moduller.forEach((m, i) => {
+        renk.copy(ogrRenk[m.ogr]).multiplyScalar(1.6); renk2.copy(govdeRenk).lerp(ogrRenk[m.ogr], 0.18)
+        if (bmG > 0) {
+          const rk = derece[i]
+          if (rk < S.length) { logoRenk(S[rk][0] / SW, renk3); renk.lerp(renk3.clone().multiplyScalar(2.3), bmG); renk2.lerp(renk3.multiplyScalar(0.55), bmG) }
+          else { renk.multiplyScalar(1 - 0.8 * bmG); renk2.multiplyScalar(1 - 0.6 * bmG) }
+        }
+        ledler.setColorAt(i, renk); modlar.setColorAt(i, renk2)
+      })
+      ledler.instanceColor.needsUpdate = true; modlar.instanceColor.needsUpdate = true
+    }
+    bmIsik.visible = bmG > 0.01; bmIsik.material.opacity = bmG * (0.42 + Math.sin(zaman * 1.6) * 0.06)
 
     // Küp döner; kaydırınca patlar, içinden BM dönerek öne çıkar, parlar ve derslere ayrışır
     logoE.set(zaman * 0.22 - fare.y * 0.2, zaman * 0.3 + fare.x * 0.4, 0); logoQ.setFromEuler(logoE)
@@ -652,7 +754,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       o.position.set(hx, kafaY - 0.22, hz); o.updateMatrix(); araba.setMatrixAt(h, o.matrix)
       o.position.set(hx, kafaY - 0.4, hz); o.updateMatrix(); halka.setMatrixAt(h, o.matrix)
       o.position.set(hx, kafaY - 0.38, hz); o.scale.set(kg, kg * Math.max(0.05, kafaY - 0.38 - hy), kg); o.updateMatrix(); nozul.setMatrixAt(h, o.matrix)
-      o.scale.setScalar(Math.max(0.001, yumusak(3.1, 3.4, T) * (1 - yumusak(5.9, 6.2, T)))); o.position.set(BX[h], 0.0, besleyiciZ); o.updateMatrix(); besTepsi.setMatrixAt(h, o.matrix)
+      o.scale.setScalar(0.001); o.position.set(BX[h], 0.0, besleyiciZ); o.updateMatrix(); besTepsi.setMatrixAt(h, o.matrix)
     }
     for (const im of [kopru, araba, halka, nozul, besTepsi]) im.instanceMatrix.needsUpdate = true
 
@@ -776,13 +878,14 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     const fark = hedefT - T
     T += fark * (1 - Math.exp(-dt * 7))
     fare.x += (fare.hx - fare.x) * (1 - Math.exp(-dt * 3)); fare.y += (fare.hy - fare.y) * (1 - Math.exp(-dt * 3))
-    const sakin = Math.abs(fark) < 0.0015 && simdi - sonKaydirma > 1200 && T > 6.6
+    const sakin = Math.abs(fark) < 0.0015 && simdi - sonKaydirma > 1600 && T > 6.6
     if (sakin && (sayac++ % 3)) return // geri planda ~20 kare/sn yeter
     const zaman = (simdi - baslangic) / 1000
     const t0 = performance.now()
     guncelle(T, zaman, dt)
     patlamaGuncelle(T, simdi)
     kameraYolu(T, zaman, w / h)
+    warpUygula()
     const t1 = performance.now()
     renderer.render(sahne, kamera)
     if (fpsEl) { sure.g += t1 - t0; sure.r += performance.now() - t1; sure.n++ }
