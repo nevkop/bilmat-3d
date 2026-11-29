@@ -6,7 +6,8 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Fog, DirectionalLight, PMREMGenerator, InstancedMesh, Mesh,
   MeshStandardMaterial, MeshBasicMaterial, BoxGeometry, PlaneGeometry, TorusGeometry, CanvasTexture,
-  Object3D, Vector2, Vector3, Color, Raycaster, ACESFilmicToneMapping, SRGBColorSpace, DynamicDrawUsage, RepeatWrapping
+  Object3D, Vector2, Vector3, Color, Raycaster, ACESFilmicToneMapping, SRGBColorSpace, DynamicDrawUsage, RepeatWrapping,
+  BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, AdditiveBlending
 } from 'three'
 import { RoundedBoxGeometry } from '../vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js'
@@ -128,6 +129,54 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
   })
   let etkinRaf = -1, rafT = 0
 
+  /* ---------- Okul görünümü: her saatte 5 şerit, her şerit bir öğretmen ---------- */
+  const SERIT = 0.272, seritX = (og) => (og - 2) * SERIT
+  const seritler = new InstancedMesh(new PlaneGeometry(0.22, 0.64).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), N * 5)
+  seritler.instanceMatrix.setUsage(DynamicDrawUsage); seritler.visible = false; sahne.add(seritler)
+  const seritTaban = Array.from({ length: N * 5 }, () => new Color())
+  const OGR_R = OGRETMENLER.map((og) => new Color(og.renk))
+  const ISTEK_R = { istemiyor: new Color('#6e1630'), tercih: new Color('#0f5a3d'), kapali: new Color('#3d0a14') }, SERIT_BOS = new Color('#161c30')
+  let okulAcik = false, okKilit = new Set(), vurguO = -1, taramaT = -1e9
+  const vurguF = OGRETMENLER.map(() => 1)
+  for (let i = 0; i < N; i++) for (let og = 0; og < 5; og++) { o.position.set(hucreler[i].x + seritX(og), 0.106, hucreler[i].z); o.updateMatrix(); seritler.setMatrixAt(i * 5 + og, o.matrix) }
+  const taramaCubuk = new Mesh(new PlaneGeometry(5 * KX + 0.6, 0.5).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+  taramaCubuk.position.y = 0.2; sahne.add(taramaCubuk)
+
+  /* ---------- Ders modülleri (40): raftan kalkar, girdapta döner, şeridine oturur ---------- */
+  const MN = 40
+  const modGovde = new InstancedMesh(new RoundedBoxGeometry(0.22, 0.17, 0.62, 2, 0.035), new MeshStandardMaterial({ color: 0xffffff, metalness: 0.7, roughness: 0.28 }), MN)
+  const modLed = new InstancedMesh(new BoxGeometry(0.06, 0.02, 0.46), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), MN)
+  for (const im of [modGovde, modLed]) { im.instanceMatrix.setUsage(DynamicDrawUsage); im.visible = false; im.frustumCulled = false; sahne.add(im) }
+  let modlar = [], modKip = 'yok', dagitBas = -1e9, dagitCb = null, redModul = -1, sonYerlesen = 0, dagitBitti = true
+  const GIRDAP_Z = (satZ(0) + satZ(SAAT - 1)) / 2
+  function modulleriKur(cozum) {
+    if (modlar.length === cozum.length) return
+    const sayac = [0, 0, 0, 0, 0]
+    modlar = cozum.map((c, k) => {
+      const r = sayac[c.o]++
+      return { ...c, k, r, faz: (k * 0.61803) % 1, yerlesti: false,
+        raf: new Vector3((c.o - 2) * 2.25 + (r % 2 ? 0.36 : -0.36), -0.35 + Math.floor(r / 2) * 0.33, RAF_Z + 0.3),
+        hedef: new Vector3(kolX(c.d) + seritX(c.o), 0.19, satZ(c.p)) }
+    })
+    modlar.forEach((m, j) => { modGovde.setColorAt(j, renk.copy(OGR_R[m.o]).multiplyScalar(0.5)); modLed.setColorAt(j, renk.copy(OGR_R[m.o]).multiplyScalar(1.7)) })
+    modGovde.instanceColor.needsUpdate = true; modLed.instanceColor.needsUpdate = true
+    redModul = modlar.findIndex((m) => m.o === 1 && m.d === 2) // Mehmet'in bir dersi önce kapalı saati dener
+  }
+  const girdapPoz = (m, t, out) => {
+    const a = m.faz * 6.283 + t * 2.3, R = 2.3 + (m.k % 5) * 0.34
+    return out.set(Math.cos(a) * R, 3.2 + (m.k % 4) * 0.32 + Math.sin(t * 3 + m.k) * 0.18, GIRDAP_Z + Math.sin(a) * R * 0.75)
+  }
+  const P1 = new Vector3(), P2 = new Vector3(), RED = new Vector3(kolX(3) + seritX(1), 0.62, satZ(4))
+  const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+  const KALK = 750, IN_BAS = 1700, ARA = 92, UCUS = 430
+
+  /* ---------- Kıvılcım ---------- */
+  const KN = 70, kivPoz = new Float32Array(KN * 3).fill(-99), kivYon = Array.from({ length: KN }, () => new Vector3(Math.random() * 2 - 1, Math.random() * 1.4 + 0.2, Math.random() * 2 - 1).normalize().multiplyScalar(0.6 + Math.random() * 1.6))
+  const kivGeo = new BufferGeometry(); kivGeo.setAttribute('position', new Float32BufferAttribute(kivPoz, 3))
+  const kivilcim = new Points(kivGeo, new PointsMaterial({ color: 0xffb347, size: 0.09, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+  kivilcim.frustumCulled = false; sahne.add(kivilcim)
+  let kivT = -1e9, kivMerkez = new Vector3()
+
   /* ---------- Kamera: panelin kapladığı yeri hesaba katarak tahtayı ortala ---------- */
   const panelEl = document.querySelector('[data-panel]')
   const kam = { uzak: 16, ox: 0, oy: 0, hUzak: 16, hOx: 0, hOy: 0 }
@@ -225,9 +274,9 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       if (Math.abs(c.isik.r - ISIK[c.durum].r) + Math.abs(c.isik.g - ISIK[c.durum].g) > 0.01) hareket = true
       const tp = (sn - c.popT) / 380, tt = (sn - c.titT) / 420, th = (sn - c.hataT) / 500, tk = (sn - c.kutT) / 900
       let y = 0, x = 0, parla = i === uzerK ? 0.45 : 0
-      if (tp >= 0 && tp < 1) { y += Math.sin(tp * Math.PI) * 0.28; hareket = true } else if (tp < 0) hareket = true
+      if (tp >= 0 && tp < 1) { y += Math.sin(tp * Math.PI) * (okulAcik ? 0.06 : 0.28); hareket = true } else if (tp < 0) hareket = true
       if (tt >= 0 && tt < 1) { x += Math.sin(tt * 55) * 0.09 * (1 - tt); hareket = true }
-      if (tk >= 0 && tk < 1) { parla += Math.sin(tk * Math.PI) * 2.2; y += Math.sin(tk * Math.PI) * 0.12; hareket = true } else if (tk < 0) hareket = true
+      if (tk >= 0 && tk < 1) { parla += Math.sin(tk * Math.PI) * 2.2; if (!okulAcik) y += Math.sin(tk * Math.PI) * 0.12; hareket = true } else if (tk < 0) hareket = true
       if (i === uzerK) y += 0.05
       o.position.set(c.x + x, y, c.z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix()
       karolar.setMatrixAt(i, o.matrix); karolar.setColorAt(i, c.govde)
@@ -236,13 +285,14 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       if (th >= 0 && th < 1) { renk.lerp(ISIK.istemiyor, (1 - th) * 0.9); hareket = true }
       isiklar.setColorAt(i, renk)
       // Kilit: yukarıdan düşüp karoya oturur
-      let ks = 0.001, ky = y + 0.27
-      if (c.kilit) {
+      let ks = 0.001, ky = y + 0.27, kx = c.x + x
+      if (okulAcik) { if (okKilit.has(c.k)) { ks = 0.42; ky = y + 0.2; kx = c.x + seritX(1) } }
+      else if (c.kilit) {
         const u = (sn - c.kilitT) / 420
         if (u < 0) { ks = 0.001; hareket = true } else { ks = 1; ky += (1 - sekme(sinirla(u))) * 2.6; if (u < 1) hareket = true }
       }
-      o.position.set(c.x + x, ky, c.z + 0.05); o.scale.setScalar(ks); o.updateMatrix(); kilitGovde.setMatrixAt(i, o.matrix)
-      o.position.y = ky + 0.15; o.updateMatrix(); kilitKol.setMatrixAt(i, o.matrix)
+      o.position.set(kx, ky, c.z + 0.05); o.scale.setScalar(ks); o.updateMatrix(); kilitGovde.setMatrixAt(i, o.matrix)
+      o.position.y = ky + 0.15 * (okulAcik ? 0.42 : 1); o.updateMatrix(); kilitKol.setMatrixAt(i, o.matrix)
     }
     for (const im of [karolar, isiklar, kilitGovde, kilitKol]) im.instanceMatrix.needsUpdate = true
     karolar.instanceColor.needsUpdate = true; isiklar.instanceColor.needsUpdate = true
@@ -258,6 +308,74 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       r.mods.material.emissiveIntensity = 0.25 + ns * 1.5; r.levha.material.opacity = 0.45 + ns * 0.55
     })
     if (tr < 1) hareket = true
+    // Okul görünümü: şeritler, vurgu, tarama
+    isiklar.visible = !okulAcik; seritler.visible = okulAcik
+    raflar.forEach((r) => { r.mods.visible = !okulAcik })
+    if (okulAcik) {
+      for (let og = 0; og < 5; og++) {
+        const h_ = vurguO === -1 ? 1 : og === vurguO ? 1.35 : 0.12
+        const nf = karis(vurguF[og], h_, 1 - Math.exp(-dt * 8)); if (Math.abs(nf - h_) > 0.005) hareket = true; vurguF[og] = nf
+      }
+      const tz = (sn - taramaT) / 2200, tarZ = karis(-1.6, satZ(SAAT - 1) + 1.2, tz)
+      taramaCubuk.material.opacity = tz >= 0 && tz < 1 ? Math.sin(tz * Math.PI) * 0.55 : 0; taramaCubuk.position.z = tarZ
+      if (tz >= 0 && tz < 1) hareket = true
+      for (let i = 0; i < N; i++) {
+        const c = hucreler[i], tk = (sn - c.kutT) / 900, kut = tk >= 0 && tk < 1 ? Math.sin(tk * Math.PI) * 1.6 : 0
+        const tb = tz >= 0 && tz < 1 ? Math.max(0, 1 - Math.abs(c.z - tarZ) / 0.9) * 1.4 : 0
+        for (let og = 0; og < 5; og++) { renk.copy(seritTaban[i * 5 + og]).multiplyScalar(vurguF[og] * (1 + kut + tb)); seritler.setColorAt(i * 5 + og, renk) }
+      }
+      seritler.instanceColor.needsUpdate = true
+    } else taramaCubuk.material.opacity = 0
+    // Modüller
+    modGovde.visible = modLed.visible = okulAcik && modKip !== 'yok'
+    if (modGovde.visible) {
+      const t = (sn - dagitBas) / 1000
+      for (let j = 0; j < modlar.length; j++) {
+        const m = modlar[j]
+        let rx = 0, ry = 0, sc = 1
+        if (modKip === 'raf') { P1.copy(m.raf); ry = Math.PI / 2 }
+        else if (modKip === 'yerinde') P1.copy(m.hedef)
+        else { // dağıtılıyor
+          const ms = t * 1000
+          const kalk = Math.min(1, Math.max(0, (ms - m.faz * 500) / KALK))
+          const inBas = IN_BAS + m.k * ARA, u = (ms - inBas) / UCUS
+          girdapPoz(m, t, P2)
+          if (u >= 1) { P1.copy(m.hedef); if (!m.yerlesti) { m.yerlesti = true; sonYerlesen++; const ci = hucreK.get(m.d * 10 + m.p); if (ci != null) hucreler[ci].popT = sn; if (dagitCb) dagitCb.yerlesti(sonYerlesen, m) } }
+          else if (u > 0) { const e = ease(u); P1.lerpVectors(P2, m.hedef, e); P1.y += Math.sin(e * Math.PI) * 0.8; ry = (1 - e) * (t * 4 + m.k) }
+          else {
+            P1.lerpVectors(m.raf, P2, ease(kalk)); P1.y += Math.sin(kalk * Math.PI) * 1.2; ry = kalk < 1 ? Math.PI / 2 * (1 - kalk) + kalk * (t * 4 + m.k) : t * 4 + m.k; rx = Math.sin(t * 3 + m.k) * 0.5 * kalk
+            if (j === redModul) { // önce kapalı saate dener, kilide çarpıp geri atılır
+              const r1 = (ms - 1050) / 380, r2 = (ms - 1430) / 360
+              if (r1 >= 0 && r1 < 1) P1.lerp(RED, ease(r1))
+              else if (r2 >= 0 && r2 < 1) { P1.lerpVectors(RED, P2, ease(r2)); P1.y += Math.sin(r2 * Math.PI) * 0.6 }
+              if (r1 >= 1 && m.redOldu !== true) { m.redOldu = true; kivT = sn; kivMerkez.copy(RED); if (dagitCb) dagitCb.red() }
+            }
+          }
+        }
+        o.position.copy(P1); o.rotation.set(rx, ry, 0); o.scale.setScalar(sc); o.updateMatrix()
+        modGovde.setMatrixAt(j, o.matrix)
+        o.position.y += 0.095; o.updateMatrix(); modLed.setMatrixAt(j, o.matrix)
+        const vf = vurguF[m.o]; modLed.setColorAt(j, renk.copy(OGR_R[m.o]).multiplyScalar(1.7 * Math.max(0.15, vf))); modGovde.setColorAt(j, renk.copy(OGR_R[m.o]).multiplyScalar(0.5 * Math.max(0.25, Math.min(1.2, vf))))
+      }
+      modGovde.instanceMatrix.needsUpdate = true; modLed.instanceMatrix.needsUpdate = true
+      modGovde.instanceColor.needsUpdate = true; modLed.instanceColor.needsUpdate = true
+      if (modKip === 'dagit') {
+        hareket = true
+        if (!dagitBitti && sonYerlesen >= modlar.length && (sn - dagitBas) > IN_BAS + modlar.length * ARA + UCUS + 250) {
+          dagitBitti = true; modKip = 'yerinde'
+          hucreler.forEach((c, i) => { c.kutT = sn + (c.x + 5) * 70 })
+          if (dagitCb) dagitCb.bitti()
+          iste(1800)
+        }
+      }
+    }
+    // Kıvılcım
+    const kt = (sn - kivT) / 750
+    if (kt >= 0 && kt < 1) {
+      hareket = true
+      for (let j = 0; j < KN; j++) { const dv = kivYon[j]; kivPoz[j * 3] = kivMerkez.x + dv.x * kt * 1.6; kivPoz[j * 3 + 1] = kivMerkez.y + dv.y * kt * 1.6 - kt * kt * 1.5; kivPoz[j * 3 + 2] = kivMerkez.z + dv.z * kt * 1.6 }
+      kivilcim.material.opacity = 1 - kt; kivGeo.attributes.position.needsUpdate = true
+    } else if (kivilcim.material.opacity !== 0) { kivilcim.material.opacity = 0 }
     // Kamera yumuşak geçiş
     const kk = 1 - Math.exp(-dt * 5)
     kam.uzak = karis(kam.uzak, kam.hUzak, kk); kam.ox = karis(kam.ox, kam.hOx, kk); kam.oy = karis(kam.oy, kam.hOy, kk)
@@ -293,6 +411,25 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       iste(1200 + ks.length * 45)
     },
     ogretmen(i) { etkinRaf = i; rafT = performance.now(); iste(900) },
-    temizle() { hucreler.forEach((c) => { c.durum = 'bos'; c.kilit = false }); iste(500) }
+    temizle() { hucreler.forEach((c) => { c.durum = 'bos'; c.kilit = false }); iste(500) },
+    okul(acik, boyalar, kilitler) {
+      okulAcik = !!acik
+      if (okulAcik) {
+        okKilit = new Set(kilitler || [])
+        for (let i = 0; i < N; i++) for (let og = 0; og < 5; og++) {
+          const v_ = boyalar && boyalar[og] && boyalar[og].get(hucreler[i].k)
+          seritTaban[i * 5 + og].copy(v_ ? ISTEK_R[v_.firca] : SERIT_BOS)
+        }
+      }
+      iste(600)
+    },
+    moduller(kip, cozum) { modulleriKur(cozum); modKip = kip; if (kip !== 'dagit') { dagitCb = null; dagitBitti = true } ; iste(600) },
+    dagit(cozum, cb) {
+      modulleriKur(cozum); modlar.forEach((m) => { m.yerlesti = false; m.redOldu = false })
+      modKip = 'dagit'; dagitBas = performance.now(); dagitCb = cb; sonYerlesen = 0; dagitBitti = false
+      iste(1000)
+    },
+    vurgula(og) { vurguO = og; iste(900) },
+    tara() { taramaT = performance.now(); iste(2400) }
   }
 }
