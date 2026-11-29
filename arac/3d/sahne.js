@@ -7,9 +7,9 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Fog, DirectionalLight, PMREMGenerator, InstancedMesh, Mesh,
   MeshStandardMaterial, MeshBasicMaterial, BoxGeometry, PlaneGeometry, RingGeometry, CylinderGeometry, SphereGeometry,
-  TubeGeometry, CatmullRomCurve3, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, CanvasTexture,
+  TubeGeometry, CatmullRomCurve3, ConeGeometry, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, CanvasTexture,
   Object3D, Vector3, Quaternion, Euler, Color, DynamicDrawUsage, ACESFilmicToneMapping, AdditiveBlending,
-  RepeatWrapping, SRGBColorSpace, DoubleSide
+  RepeatWrapping, SRGBColorSpace, DoubleSide, BackSide
 } from 'three'
 import { RoundedBoxGeometry } from '../vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js'
@@ -198,39 +198,41 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
   const besKonum = (m, h) => h.set(BX[m.bas] + ((m.besSira % 5) - 2) * 0.47 * (K ? 0.8 : 1), MOD_Y + Math.floor(m.besSira / 5) * 0.18, besleyiciZ)
   const yuva = (r, c, h) => h.set(kolX(c), MOD_Y, satZ(r))
 
-  /* ---------- Açılış: BİLMAT logosu — karo mozaik, elmas zemin, "BM" harfleri ---------- */
-  const LP = 1.02
-  const karoGeo = new RoundedBoxGeometry(0.94, 0.94, 0.3, 2, 0.07)
-  const karoVeri = []
+  /* ---------- Açılış: logo renklerinde 3D küp; açılınca içinden hacimli, neon haleli "BM" çıkar ---------- */
   const lMor = new Color('#7C3AED'), lCivit = new Color('#4F46E5'), lMavi = new Color('#2563EB'), lTurkuaz = new Color('#14B8A6')
   const logoRenk = (k, h) => { if (k < 0.33) h.copy(lMor).lerp(lCivit, k / 0.33); else if (k < 0.66) h.copy(lCivit).lerp(lMavi, (k - 0.33) / 0.33); else h.copy(lMavi).lerp(lTurkuaz, (k - 0.66) / 0.34); return h }
-  for (let gy = 0; gy < 6; gy++) for (let gx = 0; gx < 6; gx++) {
-    const p = new Vector3((gx - 2.5) * LP, (2.5 - gy) * LP, (rnd() - 0.5) * 0.12)
-    karoVeri.push({ p, k: (gx + gy) / 10 * 0.9 + rnd() * 0.1, s: 1 })
+  const CK = 4, karoVeri = []
+  for (let x = 0; x < CK; x++) for (let y = 0; y < CK; y++) for (let z = 0; z < CK; z++) {
+    const pp = new Vector3(x - 1.5, y - 1.5, z - 1.5)
+    karoVeri.push({ p: pp, k: (x + (CK - 1 - y) + (CK - 1 - z)) / (3 * (CK - 1)), yon: pp.clone().normalize().add(new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.7)).normalize(), r: new Euler(rnd() * 4, rnd() * 4, rnd() * 4) })
   }
-  for (const [x, y, sk] of [[3.45, 3.55, 0.42], [3.95, 3.55, 0.42], [3.95, 4.05, 0.42], [4.5, 4.55, 0.32], [3.45, 4.05, 0.3]]) karoVeri.push({ p: new Vector3(x, y, 0), k: 0.75 + rnd() * 0.25, s: sk })
-  karoVeri.forEach((d) => { d.yon = new Vector3(d.p.x + (rnd() - 0.5) * 2, d.p.y + (rnd() - 0.5) * 2, 3 + rnd() * 6).normalize(); d.r = new Euler(rnd() * 4, rnd() * 4, rnd() * 4) })
-  const karoMat = new MeshStandardMaterial({ metalness: 0.45, roughness: 0.3 })
-  const karo = new InstancedMesh(karoGeo, karoMat, karoVeri.length)
-  karoVeri.forEach((d, i) => karo.setColorAt(i, logoRenk(Math.min(1, d.k), renk).multiplyScalar(1.15)))
+  const karoMat = new MeshStandardMaterial({ metalness: 0.7, roughness: 0.22 })
+  const karo = new InstancedMesh(new RoundedBoxGeometry(0.93, 0.93, 0.93, 2, 0.09), karoMat, karoVeri.length)
+  karoVeri.forEach((d, i) => karo.setColorAt(i, logoRenk(d.k, renk).multiplyScalar(1.1)))
   karo.instanceColor.needsUpdate = true; karo.instanceMatrix.setUsage(DynamicDrawUsage); karo.frustumCulled = false; sahne.add(karo)
-  const elmasDoku = new CanvasTexture(tuvalYap(256, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#6D28D9'); gr.addColorStop(0.5, '#4338CA'); gr.addColorStop(1, '#0D9488')
-    g.fillStyle = gr; g.fillRect(0, 0, w, h)
-  })); elmasDoku.colorSpace = SRGBColorSpace
-  const elmasMat = new MeshStandardMaterial({ map: elmasDoku, transparent: true, opacity: 0.6, metalness: 0.3, roughness: 0.4, depthWrite: false })
-  const elmas = new Mesh(new PlaneGeometry(6.4, 6.4), elmasMat); sahne.add(elmas)
-  // "BM" harfleri: 5×7 piksel yazı, lacivert metal vokseller
+  const ckIc = new Mesh(new SphereGeometry(1.3, 32, 16), new MeshBasicMaterial({ color: 0xc4b5fd, transparent: true, opacity: 0.95, toneMapped: false }))
+  sahne.add(ckIc)
+  // "BM": iki katmanlı (önü logo renklerinde, arkası lacivert) voksel harfler + neon hale
   const HARF = {
     B: ['111110', '110011', '110011', '111110', '110011', '110011', '111110'],
     M: ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011']
   }
-  const voksel = []
-  ;[['B', -2.75], ['M', -0.15]].forEach(([h, x0]) => HARF[h].forEach((satir, ry) => [...satir].forEach((b, rx) => { if (b === '1') voksel.push(new Vector3(x0 + rx * 0.4 + 0.2, (3 - ry) * 0.4, 0.36)) })))
-  const harfMat = new MeshStandardMaterial({ color: 0x1e1b4b, metalness: 0.65, roughness: 0.28, emissive: 0x6366f1, emissiveIntensity: 0.08 })
-  const harf = new InstancedMesh(new RoundedBoxGeometry(0.39, 0.39, 0.4, 1, 0.05), harfMat, voksel.length)
-  harf.instanceMatrix.setUsage(DynamicDrawUsage); harf.frustumCulled = false; sahne.add(harf)
-  const logoQ = new Quaternion(), logoE = new Euler(), vokselDunya = voksel.map(() => new Vector3())
+  const HP = 0.42, voksel = [], vokselOn = []
+  ;[['B', -2.86], ['M', -0.12]].forEach(([hh, x0]) => HARF[hh].forEach((satir, ry) => [...satir].forEach((b, rx) => {
+    if (b !== '1') return
+    const x = x0 + rx * HP + HP / 2, y = (3 - ry) * HP
+    vokselOn.push(voksel.length); voksel.push(new Vector3(x, y, HP / 2)); voksel.push(new Vector3(x, y, -HP / 2))
+  })))
+  const harfMat = new MeshStandardMaterial({ metalness: 0.45, roughness: 0.22 })
+  const harf = new InstancedMesh(new RoundedBoxGeometry(0.4, 0.4, 0.4, 2, 0.06), harfMat, voksel.length)
+  const lacivert = new Color('#1E1B4B')
+  voksel.forEach((vv, i) => harf.setColorAt(i, i % 2 === 0 ? logoRenk(sinirla((vv.x + 2.9) / 5.8), renk).multiplyScalar(1.25) : lacivert))
+  harf.instanceColor.needsUpdate = true; harf.instanceMatrix.setUsage(DynamicDrawUsage); harf.frustumCulled = false; sahne.add(harf)
+  const haleMat = new MeshBasicMaterial({ transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: BackSide, toneMapped: false })
+  const hale = new InstancedMesh(new BoxGeometry(0.62, 0.62, 0.9), haleMat, vokselOn.length)
+  vokselOn.forEach((vi, j) => hale.setColorAt(j, logoRenk(sinirla((voksel[vi].x + 2.9) / 5.8), renk).multiplyScalar(0.9)))
+  hale.instanceColor.needsUpdate = true; hale.instanceMatrix.setUsage(DynamicDrawUsage); hale.frustumCulled = false; sahne.add(hale)
+  const logoQ = new Quaternion(), logoE = new Euler(), harfE = new Euler(), harfQ = new Quaternion(), vokselDunya = vokselOn.map(() => new Vector3())
   const vokselFaz = voksel.map(() => rnd())
 
   /* ---------- Kabinler, veri portu ve kablolar ---------- */
@@ -349,9 +351,9 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
   }
   const yol = (g, nk, kapali_) => { g.beginPath(); nk.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (kapali_) g.closePath() }
   const SEKILLER = [
-    hucre((g) => { // Özellikler: işlemci (CP-SAT)
-      g.lineWidth = 1.6; g.strokeRect(7.5, 3.5, 11, 11); g.fillRect(10, 6, 6, 6)
-      for (let k = 0; k < 4; k++) { const t = 8.6 + k * 2.9; g.fillRect(t, 0.5, 1, 2.6); g.fillRect(t, 15, 1, 2.6); g.fillRect(4.4, t - 0.2, 2.6, 1); g.fillRect(19, t - 0.2, 2.6, 1) }
+    hucre((g) => { // Özellikler: işlemci yongası
+      g.fillRect(7, 3, 12, 12); g.clearRect(9, 5, 8, 8); g.fillRect(10.5, 6.5, 5, 5)
+      for (let k = 0; k < 4; k++) { const t = 7.6 + k * 3; g.fillRect(t, 0.2, 1.5, 2.6); g.fillRect(t, 15.2, 1.5, 2.6); g.fillRect(3.8, 3.6 + k * 3, 3, 1.5); g.fillRect(19.2, 3.6 + k * 3, 3, 1.5) }
     }),
     hucre((g) => { // Ekranlar: monitör ve çizelge
       g.lineWidth = 1.4; g.strokeRect(2.5, 1.5, 21, 11.5)
@@ -367,7 +369,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       g.fillRect(3, 15.6, 20, 1.6); g.fillRect(3, 11.5, 1.6, 5.7); g.fillRect(21.4, 11.5, 1.6, 5.7)
     }),
     hucre((g) => { g.font = '900 19px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 13, 9.8) }), // SSS
-    hucre((g) => { g.font = '900 14px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BM', 13, 9.6) }) // İletişim: kapanış
+    hucre((g) => { g.font = '900 13px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BM', 13, 8.6) }) // İletişim: kapanış
   ]
   const sira = Array.from({ length: N }, (_, i) => i)
   for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [sira[i], sira[j]] = [sira[j], sira[i]] }
@@ -379,11 +381,83 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     const x = (cx - SW / 2 + 0.5) * PX * sc, y = (SH / 2 - cy - 0.5) * PY * sc
     const z = Math.sin(zaman * 1.8 + cx * 0.45 + cy * 0.3) * 0.07
     const a = Math.sin(zaman * 0.3 + sI) * 0.28, ca = Math.cos(a), sa = Math.sin(a)
-    out.set(x * ca + z * sa, SEKIL_Y + y, -x * sa + z * ca + SEKIL_Z)
+    out.set(x * ca + z * sa, SEKIL_Y + y + (sI === SEKILLER.length - 1 ? 2 * sc : 0), -x * sa + z * ca + SEKIL_Z)
     return true
   }
   const parkPoz = (m, out) => yuva(m.r, m.yeniC, out)
   let sekilOdak = 0
+
+  /* ---------- Kapanış: BM'nin altında küçük parçalarla isim ---------- */
+  const F = {
+    N: ['1001', '1101', '1011', '1001', '1001'], E: ['111', '100', '110', '100', '111'], V: ['101', '101', '101', '101', '010'],
+    Z: ['111', '001', '010', '100', '111'], A: ['010', '101', '111', '101', '101'], T: ['111', '010', '010', '010', '010'],
+    K: ['1001', '1010', '1100', '1010', '1001'], O: ['010', '101', '101', '101', '010'], P: ['110', '101', '110', '100', '100'], R: ['110', '101', '110', '101', '101']
+  }
+  const isimNokta = []
+  ;['NEVZAT', 'KOPARAN'].forEach((kelime, satirNo) => {
+    const gen = [...kelime].reduce((t, h) => t + F[h][0].length + 1, -1)
+    let x = -gen / 2
+    for (const h of kelime) { F[h].forEach((sat, ry) => [...sat].forEach((b, rx) => { if (b === '1') isimNokta.push(new Vector3(x + rx + 0.5, -(satirNo * 6.5 + ry), 0)) })); x += F[h][0].length + 1 }
+  })
+  const isimMat = new MeshBasicMaterial({ toneMapped: false })
+  const isim = new InstancedMesh(new BoxGeometry(0.19, 0.19, 0.19), isimMat, isimNokta.length)
+  isimNokta.forEach((n, i) => isim.setColorAt(i, renk.setHSL(0.5 + (n.x + 15) / 30 * 0.32, 1, 0.62)))
+  isim.instanceColor.needsUpdate = true; isim.instanceMatrix.setUsage(DynamicDrawUsage); isim.frustumCulled = false; sahne.add(isim)
+  const isimDag = isimNokta.map(() => new Vector3((rnd() - 0.5) * 30, SEKIL_Y + (rnd() - 0.5) * 18, SEKIL_Z + (rnd() - 0.5) * 16))
+  const isimFaz = isimNokta.map(() => rnd())
+
+  /* ---------- Neon şeritler ve ışık hüzmeleri ---------- */
+  const neonMat = new MeshBasicMaterial({ toneMapped: false })
+  const neonGeo = [new BoxGeometry(Wb + 0.08, 0.05, 0.05), new BoxGeometry(0.05, 0.05, Db + 0.08)]
+  ;[[0, Db / 2, 0], [0, -Db / 2, 0], [Wb / 2, 0, 1], [-Wb / 2, 0, 1]].forEach(([x, z, g]) => { const n = new Mesh(neonGeo[g], neonMat); n.position.set(x, 0.01, z); sahne.add(n) })
+  const huzmeDoku = new CanvasTexture(tuvalYap(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.75, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0.9)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) }))
+  const huzmeler = (K ? ['#8B5CF6', '#22D3EE'] : ['#8B5CF6', '#22D3EE', '#EC4899']).map((hx, i, dizi) => {
+    const m = new Mesh(new ConeGeometry(3.2, 26, 32, 1, true).translate(0, -13, 0), new MeshBasicMaterial({ color: hx, map: huzmeDoku, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false }))
+    m.position.set((i - (dizi.length - 1) / 2) * 14, ZEMIN, -9); sahne.add(m); return m
+  })
+
+  /* ---------- Patlamalar: kaydırırken eşik geçilince, gerçek zamanlı kıvılcım + parlama ---------- */
+  const PN = K ? 110 : 190, PH = 3
+  const patPoz = new Float32Array(PN * PH * 3).fill(-999), patRenk = new Float32Array(PN * PH * 3)
+  const patGeo = new BufferGeometry(); patGeo.setAttribute('position', new Float32BufferAttribute(patPoz, 3)); patGeo.setAttribute('color', new Float32BufferAttribute(patRenk, 3))
+  const patNokta = new Points(patGeo, new PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+  patNokta.frustumCulled = false; sahne.add(patNokta)
+  const patYon = Array.from({ length: PN }, () => { const u = rnd() * 2 - 1, th = rnd() * 6.283, s_ = Math.sqrt(1 - u * u); return new Vector3(s_ * Math.cos(th), u, s_ * Math.sin(th)).multiplyScalar(0.5 + rnd()) })
+  const parlamalar = Array.from({ length: PH }, () => { const m = new Mesh(new SphereGeometry(1, 24, 12), new MeshBasicMaterial({ transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false })); sahne.add(m); return m })
+  const patlar = Array.from({ length: PH }, () => ({ bas: -99, poz: new Vector3(), renk: new Color(), guc: 1 }))
+  let patSira = 0
+  const NEON = ['#22D3EE', '#A78BFA', '#F472B6', '#34D399', '#60A5FA', '#E879F9']
+  const TETIK = [
+    { t: 0.3, poz: [0, CEK_Y, 0], renk: '#C4B5FD', guc: 1.8 },
+    { t: 3.05, poz: [-tahtaX0, 0.6, 0], renk: '#FB7185', guc: 0.9 },
+    { t: 5.88, poz: [0, 0.6, 0], renk: '#6EE7B7', guc: 1.6 },
+    { t: 6.9, poz: [0, 2.6, 0], renk: '#FBBF24', guc: 1.3 },
+    ...[7.95, 8.86, 9.86, 10.86, 11.86, 12.86].map((t, i) => ({ t, poz: [0, SEKIL_Y, SEKIL_Z], renk: NEON[i % NEON.length], guc: 1.5 }))
+  ]
+  let oncekiT = null
+  function patlat(tk, simdi) {
+    const p_ = patlar[patSira]; parlamalar[patSira].material.color.set(tk.renk)
+    p_.bas = simdi; p_.poz.set(...tk.poz); p_.renk.set(tk.renk); p_.guc = tk.guc; patSira = (patSira + 1) % PH
+  }
+  function patlamaGuncelle(T, simdi) {
+    if (oncekiT !== null && T > oncekiT) for (const tk of TETIK) if (oncekiT < tk.t && T >= tk.t && T - tk.t < 0.4) patlat(tk, simdi)
+    oncekiT = T
+    for (let b = 0; b < PH; b++) {
+      const p_ = patlar[b], yas = (simdi - p_.bas) / 1400
+      const fl = parlamalar[b]
+      if (yas < 0 || yas > 1) { fl.visible = false; for (let j = 0; j < PN; j++) patPoz[(b * PN + j) * 3 + 1] = -999; continue }
+      const yr = 1 - Math.exp(-yas * 4)
+      for (let j = 0; j < PN; j++) {
+        const d = patYon[j], k = (b * PN + j) * 3
+        patPoz[k] = p_.poz.x + d.x * yr * 6 * p_.guc; patPoz[k + 1] = p_.poz.y + d.y * yr * 6 * p_.guc - yas * yas * 2.5; patPoz[k + 2] = p_.poz.z + d.z * yr * 6 * p_.guc
+        const sn = (1 - yas) * (1 - yas) * 1.6
+        patRenk[k] = p_.renk.r * sn; patRenk[k + 1] = p_.renk.g * sn; patRenk[k + 2] = p_.renk.b * sn
+      }
+      const fy = yas / 0.35
+      fl.visible = fy < 1; fl.position.copy(p_.poz); fl.scale.setScalar(0.3 + fy * 2.6 * p_.guc); fl.material.opacity = (1 - fy) * 0.55
+    }
+    patGeo.attributes.position.needsUpdate = true; patGeo.attributes.color.needsUpdate = true
+  }
 
   /* ---------- Kamera ---------- */
   const DURAK = [
@@ -410,6 +484,8 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       kh.set(karis(son.h[0], 0, g), karis(son.h[1], SEKIL_Y - (K ? 1.2 : 2.6), g), karis(son.h[2], SEKIL_Z, g))
     }
     sekilOdak = yumusak(DURAK.length - 1, DURAK.length - 0.05, T)
+    const kapanis = yumusak(12.4, 12.95, T) // kapanışta isim de sığsın: biraz geri çekil
+    kh.y += kapanis * (K ? 0.7 : -0.3); kp.z += kapanis * (K ? 6 : 6.5)
     const uzak = karis(en < 0.75 ? 1.55 : en < 1.2 ? 1.2 : 1, 1, yumusak(DURAK.length - 1, DURAK.length - 0.05, T))
     kp.sub(kh).multiplyScalar(uzak).add(kh)
     kp.x += Math.sin(zaman * 0.21) * 0.18 + fare.x * 0.8
@@ -444,7 +520,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
         const k = yumusak(0.52 + faz[i] * 0.2, 0.92 + faz[i] * 0.2, T)
         const a = alan[i]
         A.set(a.x + Math.sin(zaman * 0.4 + faz[i] * 9) * 0.25, a.y + Math.cos(zaman * 0.33 + faz[i] * 7) * 0.25, a.z)
-        v.copy(vokselDunya[i % voksel.length]).lerp(A, k); olcek = Math.max(0.001, Math.min(1, k * 1.6)); don = 1
+        v.copy(vokselDunya[i % vokselDunya.length]).lerp(A, k); olcek = Math.max(0.001, Math.min(1, k * 1.6)); don = 1
         A.copy(v)
       } else if (T < 3.15) { // alan → kabin
         const k = eKabin(i), a = alan[i]
@@ -517,28 +593,31 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       ledKirli = eSup > 0 && eSup < 1
     }
 
-    // Logo: hafifçe salınır; kaydırınca karolar dağılır, "BM" parlar ve derslere ayrışır
-    logoE.set(Math.sin(zaman * 0.27) * 0.07 - fare.y * 0.15, Math.sin(zaman * 0.35) * 0.22 + fare.x * 0.3, 0); logoQ.setFromEuler(logoE)
-    const eKaro = yumusak(0.1, 0.62, T), karoGor = 1 - yumusak(0.4, 0.75, T)
+    // Küp döner; kaydırınca patlar, içinden BM dönerek öne çıkar, parlar ve derslere ayrışır
+    logoE.set(zaman * 0.22 - fare.y * 0.2, zaman * 0.3 + fare.x * 0.4, 0); logoQ.setFromEuler(logoE)
+    const eKaro = yumusak(0.1, 0.55, T), karoGor = 1 - yumusak(0.38, 0.68, T)
     for (let j = 0; j < karoVeri.length; j++) {
       const d = karoVeri[j]
-      v.copy(d.p).addScaledVector(d.yon, eKaro * eKaro * 11).applyQuaternion(logoQ); v.y += CEK_Y
+      const nefes = 0.04 + Math.sin(zaman * 1.6) * 0.03
+      v.copy(d.p).multiplyScalar(1 + nefes).addScaledVector(d.yon, eKaro * eKaro * 11).applyQuaternion(logoQ); v.y += CEK_Y
       e3.set(d.r.x * eKaro, d.r.y * eKaro, d.r.z * eKaro); o.quaternion.setFromEuler(e3).premultiply(logoQ)
-      o.position.copy(v); o.scale.setScalar(Math.max(0.001, karoGor * d.s)); o.updateMatrix(); karo.setMatrixAt(j, o.matrix)
+      o.position.copy(v); o.scale.setScalar(Math.max(0.001, karoGor)); o.updateMatrix(); karo.setMatrixAt(j, o.matrix)
     }
     karo.instanceMatrix.needsUpdate = true
-    elmas.position.set(0, CEK_Y, 0); elmas.quaternion.copy(logoQ); e3.set(0, 0, Math.PI / 4); q.setFromEuler(e3); elmas.quaternion.multiply(q)
-    v.set(0, 0, -0.32).applyQuaternion(logoQ); elmas.position.add(v)
-    elmasMat.opacity = 0.6 * (1 - yumusak(0.08, 0.45, T)); elmas.visible = elmasMat.opacity > 0.01
-    harfMat.emissiveIntensity = 0.08 + yumusak(0.18, 0.45, T) * 2.2 + Math.sin(zaman * 2) * 0.03
+    ckIc.position.set(0, CEK_Y, 0)
+    ckIc.scale.setScalar(Math.max(0.001, (1 - yumusak(0.18, 0.42, T)) * (0.95 + Math.sin(zaman * 3) * 0.05) + yumusak(0.08, 0.2, T) * (1 - yumusak(0.2, 0.42, T)) * 0.8))
+    const eCik = yumusak(0.14, 0.46, T)
+    harfE.set(Math.sin(zaman * 0.5) * 0.06 - fare.y * 0.15, (1 - eCik) * Math.PI * 1.25 + Math.sin(zaman * 0.4) * 0.18 + fare.x * 0.3, 0); harfQ.setFromEuler(harfE)
+    const hOlcek = 0.12 + 0.88 * eCik, hIleri = eCik * 1.4
+    let oi = 0
     for (let j = 0; j < voksel.length; j++) {
-      const one = yumusak(0.1, 0.45, T) * 0.9
-      v.copy(voksel[j]); v.z += one; v.applyQuaternion(logoQ); v.y += CEK_Y
-      vokselDunya[j].copy(v)
-      const sk = 1 - yumusak(0.55 + vokselFaz[j] * 0.2, 0.8 + vokselFaz[j] * 0.2, T)
-      o.position.copy(v); o.quaternion.copy(logoQ); o.scale.setScalar(Math.max(0.001, sk)); o.updateMatrix(); harf.setMatrixAt(j, o.matrix)
+      v.copy(voksel[j]).multiplyScalar(hOlcek).applyQuaternion(harfQ); v.z += hIleri; v.y += CEK_Y
+      const sk = eCik < 0.01 ? 0.001 : hOlcek * (1 - yumusak(0.58 + vokselFaz[j] * 0.2, 0.82 + vokselFaz[j] * 0.2, T))
+      o.position.copy(v); o.quaternion.copy(harfQ); o.scale.setScalar(Math.max(0.001, sk)); o.updateMatrix(); harf.setMatrixAt(j, o.matrix)
+      if (j % 2 === 0) { vokselDunya[oi].copy(v); hale.setMatrixAt(oi, o.matrix); oi++ }
     }
-    harf.instanceMatrix.needsUpdate = true
+    harf.instanceMatrix.needsUpdate = true; hale.instanceMatrix.needsUpdate = true
+    haleMat.opacity = eCik * (1 - yumusak(0.6, 0.85, T)) * (0.32 + Math.sin(zaman * 3.2) * 0.08)
 
     // Kabinler, port, kablolar
     for (let k = 0; k < OG; k++) {
@@ -629,6 +708,29 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
 
     toz.rotation.y = zaman * 0.01
 
+    // İsim (yalnız kapanışta)
+    const eIsim = T > 12.4 ? 1 : 0
+    const scI = K ? 0.66 : 1
+    for (let j = 0; j < isimNokta.length; j++) {
+      const n = isimNokta[j], e = yumusak(12.5 + isimFaz[j] * 0.25, 12.8 + isimFaz[j] * 0.25, T)
+      if (!eIsim || e <= 0) { o.position.set(0, -99, 0); o.scale.setScalar(0.001) }
+      else {
+        v.set(n.x * 0.24 * scI, SEKIL_Y - 1.4 * scI + n.y * 0.24 * scI, SEKIL_Z + 0.3)
+        o.position.copy(isimDag[j]).lerp(v, e); o.position.y += Math.sin(zaman * 3 + j) * 0.02
+        o.scale.setScalar(0.6 + 0.4 * e + Math.sin(zaman * 5 + isimFaz[j] * 20) * 0.08)
+      }
+      o.quaternion.copy(birim); o.updateMatrix(); isim.setMatrixAt(j, o.matrix)
+    }
+    isim.instanceMatrix.needsUpdate = true
+
+    // Neon şerit ve ışık hüzmeleri
+    neonMat.color.setHSL((0.55 + Math.sin(zaman * 0.45) * 0.2 + 1) % 1, 1, 0.55).multiplyScalar(1.4)
+    const huzmeGuc = Math.max(1 - yumusak(0.6, 1.4, T), yumusak(7.3, 8, T)) * 0.75 + 0.25
+    huzmeler.forEach((m, i) => {
+      m.rotation.z = Math.sin(zaman * 0.35 + i * 2.1) * 0.45; m.rotation.x = Math.cos(zaman * 0.28 + i) * 0.25
+      m.material.opacity = huzmeGuc * (0.14 + Math.sin(zaman * 1.3 + i) * 0.04)
+    })
+
     // HUD
     const hudG = yumusak(3.65, 3.9, T) * (1 - yumusak(6.2, 6.5, T))
     hud.style.opacity = hudG.toFixed(3)
@@ -713,6 +815,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     const zaman = (simdi - baslangic) / 1000
     const t0 = performance.now()
     guncelle(T, zaman, dt)
+    patlamaGuncelle(T, simdi)
     kameraYolu(T, zaman, w / h)
     const t1 = performance.now()
     renderer.render(sahne, kamera)
