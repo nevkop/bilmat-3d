@@ -1,0 +1,74 @@
+[
+ {
+  "tag_name": "v0.2.10",
+  "published_at": "2026-11-26T20:05:14Z",
+  "body": "## Yeni\n- El programlarının (öğretmen, sınıf, derslik) görünümü artık ayarlanabiliyor: günler üstte ya da solda, kâğıt otomatik, dikey ya da yatay; derste tam ad ya da kısa kod; öğretmen ad soyadı, kısaltması ya da hiç yazılmadan; yer tam adı, kısa kodu ya da hiç yazılmadan. Ders saatlerinin başlama-bitiş saatleri, ek görevler (PBO, İMES…), nöbet-kulüp-sınıf öğretmenliği satırları da açılıp kapatılabilir. Seçimler proje için saklanır; e-postayla gönderilen el programları da aynı görünümü kullanır.\n- Her öğretmenin, sınıfın ve dersliğin programı tek A4 sayfaya sığdırılır: içerik sayfadan taşacaksa yazı ve tablo kendiliğinden küçültülür. Önizleme ile PDF aynı görünür.\n- El programlarının altına ders listesi tablosu eklendi (sınıf, ders kodu, ders adı, öğretmen, yer, saat ve toplam). Öğretmen programında \"Yukarıdaki dersler … tarihinden itibaren şahsınıza verilmiştir\" tebliğ metni ile \"Aslını aldım\" imza alanı bulunur; tebliğ tarihi seçilebilir.\n\n## İyileştirme\n- Projeyi başka bilgisayara taşımak tek yerden yapılıyor: Projeler ekranında açık projede \"Dışa aktar\", öbür bilgisayarda \"İçe al\". İçe alınan dosya her zaman programın kendi klasörüne kopyalanır; USB bellekteki ya da buluttaki dosya üzerinde çalışılmaz. Aynı proje zaten varsa program onu tanır ve güncellemeyi önerir (önce buradaki hâlin yedeği alınır), yoksa yeni proje olarak ekler.\n- Yedekler ekranı sadeleşti: yalnız bu bilgisayardaki otomatik yedekler ve \"Bu yedeğe dön\" kaldı. Yedek dosyası oluşturma ve yükleme Projeler ekranına (Dışa aktar / İçe al) taşındı; eski yedek dosyaları İçe al ile açılabilir.\n- Okul ve Zaman ekranında çıktı başlıkları boşsa uyarı gösterilir; örnek yazılar genel örneklerle değiştirildi.\n\nKurulum: BILMAT-Kurulum-0.2.10.exe dosyasını indirip çalıştırın. Kurulu programlar güncellemeyi kendiliğinden bulur.\n",
+  "assets": [
+   {
+    "name": "BILMAT-Kurulum-0.2.10.exe",
+    "size": 170824576,
+    "browser_download_url": "https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.10/BILMAT-Kurulum-0.2.10.exe"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.2.9",
+  "published_at": "2026-11-24T21:29:29Z",
+  "body": "## Yeni\n- Genel Bakış ekranı \"Bugün okulda\" paneline dönüştü. Program açılınca bilgisayarın saatine göre günün tarihi, saati ve kaçıncı derste olunduğu (ya da teneffüs, öğle arası, okul sonrası, hafta sonu) büyük olarak görünür. Ders sırasında o saatte kaç sınıfın ve öğretmenin derste olduğu, kaç dersin görevlisiz kaldığı yazar. Ekran 30 saniyede bir kendini yeniler.\n- \"Günün akışı\" kartında her ders saatinde kaç ders işlendiği ve gelmeyen öğretmenlerin derslerinin görevlendirilip görevlendirilmediği görünür. Bir saate tıklayınca o saatte derste olan öğretmenler sınıf ve derslikleriyle küçük bir panelde açılır; gelmeyen öğretmenin dersinde yerine kimin görevlendirildiği yazar. Bir öğretmenin adına tıklayınca Çizelgeler'de o öğretmenin haftalık programı açılır.\n- Genel Bakış'ta o günün nöbetçi müdür yardımcısı ve nöbetçi öğretmenleri nöbet yerlerine göre listelenir; altında o gün gelmeyen öğretmenler ve kaç dersin görevlendirildiği özetlenir. Okul saatleri dışında ve hafta sonunda akış ile nöbetçiler kendiliğinden sıradaki okul gününü gösterir.\n- \"Kim nerede?\" kutusuna öğretmen adı ya da sınıf yazınca o günün her ders saatinde nerede, hangi derste ve hangi derslikte olduğu görünür. Gelmeyen öğretmenin derslerinde yerine kimin görevlendirildiği, görevli verilmemiş dersler kırmızıyla gösterilir.\n- Ders Görevlendirme ekranındaki atamalar artık kendiliğinden kaydedilir; program kapatılıp açılsa da kaybolmaz. Ekranın altındaki \"Kayıtlı günler\" listesinden geçmiş bir güne tıklayıp görevlendirmeyi yeniden açabilir ve çizelgeyi tekrar basabilirsiniz. Aynı yerde, seçili ayda her öğretmenin kaç derse görevlendirildiği de listelenir.\n\n## İyileştirme\n- Ders Görevlendirme'deki nöbetçi kartlarında öğretmenin o ay kaç görev aldığı yazar; görevleri adil dağıtmak kolaylaşır.\n- Genel Bakış'ın üstüne Ders Görevlendirme, Çizelgeler ve Çıktılar'a tek tıkla geçiş düğmeleri eklendi. Sayılar altta ince bir banda indi; aynı bantta son yedeğin ne zaman alındığı görünür ve \"Şimdi yedekle\" ile hemen yedek alınabilir.\n- Genel Bakış'taki \"Program durumu\" kartı programda sorun varsa sarı ya da kırmızı olur ve sorunları sayılarıyla listeler; son üç dağıtım sürümü de burada görünür.\n",
+  "assets": [
+   {
+    "name": "BILMAT-Kurulum-0.2.9.exe",
+    "size": 170812300,
+    "browser_download_url": "https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.9/BILMAT-Kurulum-0.2.9.exe"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.2.8",
+  "published_at": "2026-11-24T18:39:44Z",
+  "body": "## Yeni\n- Yan işler'deki \"Boş Öğretmen / İkame\" ekranı \"Ders Görevlendirme\" adıyla, okulun günlük işleyişine göre yenilendi. Tarihi seçip gelmeyen öğretmenlerin hepsini birlikte işaretleyebilirsiniz. Her öğretmen tabloda bir satır, o günün ders saatleri sütun olur. Dersi olan saatlerde sınıf adı yazar ve görevlendirmeye açıktır; dersi olmayan saatler kapalı görünür.\n- Tablonun altında o günün nöbetçi müdür yardımcısı ve nöbetçi öğretmenleri nöbet yerleriyle birlikte listelenir. Bir nöbetçiye tıklayınca o günkü kendi ders programı hemen açılır. Kartın köşesindeki sayaç (+1, +2) o gün kaç derse görevlendirildiğini gösterir. Nöbetçiler yetmezse \"Tüm boş öğretmenleri göster\" ile o gün okulda olan diğer öğretmenler de listelenir.\n- Nöbetçi kartını basılı tutup tablodaki bir ders kutucuğuna bırakarak görevlendirebilirsiniz; yalnız bıraktığınız kutucuk atanır. İsterseniz karta tıklayıp ardından kutucuklara tek tek tıklayarak da görevlendirme yapabilirsiniz. Görevlendirmeyi kaldırmak için kutucuktaki × işaretine basın ya da kutucuğa sağ tıklayın.\n- Nöbetçinin o saatte kendi dersi varsa ya da aynı saatte başka bir sınıfa görevlendirildiyse, kutucuk kırmızı yanar ve görevlendirme yapılmaz; nedeni ekranda yazar. Öğretmenin \"kapalı\" istediği saatler turuncu uyarıyla gösterilir.\n- \"Ders Görevlendirme Çizelgesi\" tek tıkla PDF olarak alınır: gelmeyen öğretmen, ders saati, sınıf, ders, görevlendirilen nöbetçi ve imza sütunlarıyla, gelmeyen öğretmene göre gruplu.\n\n## İyileştirme\n- Ders Görevlendirme ekranında yaptığınız görevlendirmeler, program açık kaldığı sürece başka ekrana geçip dönünce kaybolmaz (tarihe göre tutulur).\n",
+  "assets": [
+   {
+    "name": "BILMAT-Kurulum-0.2.8.exe",
+    "size": 170814611,
+    "browser_download_url": "https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.8/BILMAT-Kurulum-0.2.8.exe"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.2.7",
+  "published_at": "2026-11-23T21:01:52Z",
+  "body": "## Yeni\n- Yan işler'e \"Boş Öğretmen / İkame\" ekranı eklendi. Tarihi ve gelmeyen öğretmeni seçin: onun o günkü her dersi için o saatte okulda olup dersi boş öğretmenler sıralanır. Önce aynı branştakiler, sonra o saatte zaten okulda bekleyenler, sonra o gün az dersi olanlar gelir; kapalı saati olanlar listelenmez. Her saate öğretmen görevlendirip tek tıkla imzalı \"Ders Görevlendirme (İkame) Çizelgesi\" PDF'i alabilirsiniz.\n- Öğretmen seçmeden de bir saati seçerek o saatte okulda olup boş olan öğretmenleri görebilirsiniz.\n- Kurallar > Okul geneli'nin üstüne \"Kısıt / sıkışıklık ısı haritası\" eklendi. Her gün ve saatte kaç öğretmenin kapalı ya da istemiyor olduğu renkle görünür; üzerine gelince isimler ve o saatte kaç öğretmenin müsait olduğu yazar. En sıkışık saat ayrıca belirtilir.\n- Derslik ve Atölyeler'de bir yere tıklayınca, etkin programda o yerde hangi gün ve saatte hangi dersin yapıldığını gösteren sade bir haftalık tablo açılır.\n\n## İyileştirme\n- Çıktılar ekranında düğmeler dar panelde alt satıra geçer; deneme lisansında \"Örnek PDF (ilk sayfa)\" ve \"Excel kaydet\" düğmeleri artık panelden taşmaz.\n",
+  "assets": [
+   {
+    "name": "BILMAT-Kurulum-0.2.7.exe",
+    "size": 170806973,
+    "browser_download_url": "https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.7/BILMAT-Kurulum-0.2.7.exe"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.2.6",
+  "published_at": "2026-11-23T20:18:57Z",
+  "body": "## Yeni\n- Dağıtım bitince çıkan bilgi kartına \"Öncekiyle karşılaştır\" ve \"Önceki sürüme dön\" düğmeleri eklendi. Karşılaştır, yeni programı eskisiyle yan yana açar. Önceki sürüme dön, eski programı tek tıkla yeniden etkin yapar; yeni program silinmez.\n- Çizelgeler'de iki programı yan yana açınca yeri değişen dersler vurgulanır. Kaç dersin değiştiği ve programı değişen öğretmenler listelenir; bir öğretmene tıklayınca onun çizelgesi açılır.\n- Ders Atama'da Sınıf sekmesine \"Tüm dersleri bırak\" düğmesi eklendi: sınıfın bütün derslerinden öğretmenleri tek seferde çıkarır.\n- Hazır derslerden eklerken blok bölünüşü listeden seçilebildiği gibi \"Elle gir…\" ile istenen biçimde de yazılabilir (ör. 2+1+1).\n- Çıktılarda öğretmen, sınıf ve derslik seçimi yenilendi: hepsi seçili gelir, istemedikleriniz çıkarılır. Arama, \"Tümünü seç\", \"Hiçbiri\" ve \"Tersine çevir\" düğmeleri ile kaç kaydın seçili olduğu görünür.\n\n## İyileştirme\n- Çizelgelerde kilitli dersler koyu çerçeve ve dolu kilit işaretiyle hemen fark edilir. Tablonun üstünde kaç dersin kilitli olduğu yazar.\n- Çizelgelerde boş saat kutucukları çerçeveli; saatleri gözle saymak kolaylaştı. Geniş ekranda sağdaki bilgi kartı artık tablonun hemen yanında durur.\n- Kurallar > Okul geneli kartları \"Sınıf programı\" ve \"Öğretmen programı\" başlıklarıyla düzenlendi. \"Pencereleri azalt\" ve \"Boş gün ver\" kartlarında artık Az / Normal / Çok / En çok ağırlıkları var; bunlar kesin kural değildir. \"Geldiği gün en az\" kartının açıklaması sadeleşti; en az ders sayısı en fazladan büyük girilemez.\n- Ana menüdeki \"Kulüpler\" başlığı \"Sınıf Rehberliği ve Kulüpler\" oldu. Çıktılardaki liste de \"Sınıf rehberliği ve kulüp listesi\" adını aldı. \"Branş ders yükü\" çıktısı listenin en altına taşındı.\n- Proje dosyası OneDrive gibi eşitlenen bir klasörde ya da ağ klasöründeyse Projeler ekranında uyarı görünür.\n- Deneme lisansında Excel, çok sayfalı PDF ve e-posta gönderimi tam sürümde açılır. Tek sayfalık, \"DENEME\" filigranlı örnek PDF alınabilir. Önizlemede ilk 3 sayfa gösterilir ve metin kopyalanamaz.\n\n## Düzeltme\n- Son açılan proje dosyasına ulaşılamadığında (taşınmış, USB ya da ağ klasöründe, OneDrive'da çevrimdışı) program açılmıyordu. Artık varsayılan veriyle açılır ve hangi dosyanın açılamadığını söyler.\n- Yedeğe dönerken veri dosyası başka bir program tarafından kullanılıyorsa (OneDrive, antivirüs) işlem yarıda kalabiliyordu. Artık geri yükleme güvenli yapılır; bir sorun olursa mevcut veri hiç değişmez.\n- Lisans izin vermediğinde ders kilitleme ve kilit açma hiçbir şey söylemeden başarısız oluyordu; artık nedeni yazılır.\n",
+  "assets": [
+   {
+    "name": "BILMAT-Kurulum-0.2.6.exe",
+    "size": 170803299,
+    "browser_download_url": "https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.6/BILMAT-Kurulum-0.2.6.exe"
+   }
+  ]
+ },
+ {
+  "tag_name": "v0.2.5",
+  "published_at": "2026-11-22T19:13:32Z",
+  "body": "## Yeni\n- Rehber'in en üstüne \"BİLMAT'ı en verimli kullanmanın iki sırrı\" kutusu eklendi: dersleri tek tek kaydırmak yerine fırça ve kurallarla niyetinizi belirtmenin ve her dağıtımda farklı ama dengeli bir program çıkmasının neden normal olduğunun kısa anlatımı.\n\n## İyileştirme\n- \"Bu öğretmeni dağıt\" artık önce seçtiğiniz öğretmeni düşünür: Orta ya da Düşük önemli kırmızı (istemiyor) ve yeşil (tercih) fırçalarını, gün ve pencere durumunu öne alır. Diğer öğretmenlerin dersleri yalnız ona yer açmak için oynar ve onların okula geldiği gün artmaz. Öğretmen için daha iyi bir yerleşim yoksa program değişmez ve bunu açıkça söyler.\n- Tek öğretmen için \"Pencere azalt\" önce o öğretmenin kendi penceresini azaltır, okula geldiği gün artmaz. Penceresi azalamıyorsa başkalarını oynatmaz, durumu bildirir. Tüm programda pencere azaltma aynen çalışır.\n- Ders kaydırınca ya da bir araç çalıştırınca açılan önizlemede işlemi yaptığınız öğretmen her zaman en üstte \"hedef\" etiketiyle durur; ardından en çok etkilenen öğretmenler sıralanır.\n- \"Düzelt\" düğmesinin adı \"Kural ihlallerini düzelt\" oldu. Üzerine gelince, tüm okulda yalnız Kesin ve Yüksek önemli kural ihlallerini onardığı, Orta ve Düşük fırçalar için \"Bu öğretmeni dağıt\" kullanılması gerektiği yazar.\n\n## Düzeltme\n- \"Bu öğretmeni dağıt\" bazen seçilen öğretmenin fırçalı saatini değiştirmeden başka öğretmenlerin derslerini oynatıyordu; artık seçilen öğretmenin durumu iyileşmezse hiçbir ders oynamaz.\n- Tek öğretmende \"Pencere azalt\" bazen o öğretmenin penceresini azaltmadan başkalarının derslerini oynatıyordu.\n",
+  "assets": [
+   {
+    "name": "BILMAT-Kurulum-0.2.5.exe",
+    "size": 170791954,
+    "browser_download_url": "https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.5/BILMAT-Kurulum-0.2.5.exe"
+   }
+  ]
+ }
+]

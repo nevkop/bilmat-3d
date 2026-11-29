@@ -1,0 +1,109 @@
+/* BİLMAT 3D tanıtım sayfası — hafif katman (Three.js içermez).
+   Kaydırmaya bağlı görünürlük, ekran görüntüsü eğimi, video önizlemesi ve sade mod düğmesi.
+   3D sahne yalnız "canlı" modda, ayrı bir parça olarak (sahne.js) yüklenir. */
+const kok = document.documentElement
+const sade = kok.classList.contains('sade')
+const hareketAz = kok.classList.contains('hareket-az')
+const kucuk = matchMedia('(max-width: 767px)').matches
+const $ = (s, k = document) => k.querySelector(s)
+const $$ = (s, k = document) => Array.from(k.querySelectorAll(s))
+const sinirla = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
+
+/* ---- Sade görünüm düğmesi ---- */
+const sadeDugme = $('[data-sade-dugme]')
+if (sadeDugme) {
+  sadeDugme.setAttribute('aria-pressed', String(sade))
+  const yazi = $('[data-sade-yazi]', sadeDugme)
+  if (yazi) yazi.textContent = sade ? '3D görünüm' : 'Sade görünüm'
+  sadeDugme.title = sade ? '3D animasyonları aç' : 'Animasyonları kapat (pil ve veri tasarrufu)'
+  sadeDugme.addEventListener('click', () => {
+    try { localStorage.setItem('bilmat-sade', sade ? '0' : '1') } catch (e) { /* özel gezinme */ }
+    location.reload()
+  })
+}
+
+/* ---- Görünüme girince belirme ---- */
+const gosterilecek = $$('[data-goster]')
+if (!sade && 'IntersectionObserver' in window) {
+  // aynı satırdaki kartlar sırayla gelsin
+  $$('.ozellik-izgara, .video-serit, .kurulum-izgara').forEach((k) => {
+    $$('[data-goster]', k).forEach((e, i) => e.style.setProperty('--gecikme', (i % 4) * 0.08 + 's'))
+  })
+  const io = new IntersectionObserver((girdiler) => {
+    girdiler.forEach((g) => { if (g.isIntersecting) { g.target.classList.add('gorundu'); io.unobserve(g.target) } })
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
+  gosterilecek.forEach((e) => io.observe(e))
+} else gosterilecek.forEach((e) => e.classList.add('gorundu'))
+
+/* ---- Cam kartlarda imleci izleyen ışık ---- */
+if (!sade && matchMedia('(hover: hover)').matches) {
+  $$('[data-isik]').forEach((k) => k.addEventListener('pointermove', (e) => {
+    const r = k.getBoundingClientRect()
+    k.style.setProperty('--mx', (e.clientX - r.left) + 'px')
+    k.style.setProperty('--my', (e.clientY - r.top) + 'px')
+  }))
+}
+
+/* ---- Kaydırma döngüsü: ilerleme çubuğu, adım kartları, ekran eğimi ---- */
+const cubuk = $('.ilerleme-cubugu')
+const kartlar = $$('.adim .adim-kart')
+const egimler = $$('[data-egim]')
+let bekliyor = false
+function kaydirmaIsle() {
+  bekliyor = false
+  const vh = innerHeight
+  const top = document.documentElement.scrollHeight - vh
+  if (cubuk) cubuk.style.setProperty('--ilerleme', top > 0 ? (scrollY / top).toFixed(4) : '0')
+  if (sade) return
+  // Adım kartları: ekranın ortasına yaklaştıkça belirir, uzaklaştıkça söner
+  for (const k of kartlar) {
+    const r = k.getBoundingClientRect()
+    if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) continue
+    const merkez = r.top + r.height / 2
+    const hedef = kucuk ? vh * 0.62 : vh * 0.5
+    const uzak = Math.abs(merkez - hedef) / (vh * (kucuk ? 0.5 : 0.55))
+    const g = k.closest('.adim-giris') ? sinirla(1.25 - Math.max(0, hedef - merkez) / (vh * 0.45)) : sinirla(1.35 - uzak * 1.15)
+    k.style.setProperty('--g', g.toFixed(3))
+  }
+  // Ekran görüntüleri: aşağıdan gelirken eğik, ekranın üst yarısına varınca düz
+  for (const e of egimler) {
+    const r = e.getBoundingClientRect()
+    if (r.bottom < 0 || r.top > vh) continue
+    const p = sinirla((vh - r.top) / (vh * 0.75))
+    e.style.setProperty('--p', p.toFixed(3))
+  }
+}
+function istek() { if (!bekliyor) { bekliyor = true; requestAnimationFrame(kaydirmaIsle) } }
+addEventListener('scroll', istek, { passive: true })
+addEventListener('resize', istek, { passive: true })
+kaydirmaIsle()
+
+/* ---- Vitrin videosu: görünürken sessiz önizleme (yalnız canlı modda, büyük ekranda, veri tasarrufu kapalıyken) ---- */
+const onizleme = $('[data-onizleme]')
+const veriAz = (navigator.connection && navigator.connection.saveData) === true
+if (onizleme && !sade && !kucuk && !veriAz && !hareketAz && 'IntersectionObserver' in window) {
+  let yuklendi = false
+  new IntersectionObserver((g) => {
+    const gorunur = g[0].isIntersecting
+    if (gorunur && !yuklendi) {
+      const k = $('source', onizleme)
+      k.src = k.getAttribute('data-src'); onizleme.load(); yuklendi = true
+    }
+    if (gorunur) { const p = onizleme.play(); if (p && p.catch) p.catch(() => {}) } else onizleme.pause()
+  }, { threshold: 0.35 }).observe(onizleme)
+}
+
+/* ---- 3D sahne ---- */
+if (!sade) {
+  import('./sahne.js')
+    .then((m) => m.baslat({
+      bolum: $('#hikaye'),
+      tuval: $('#sahne'),
+      etiketKap: $('[data-etiketler]'),
+      hud: $('[data-hud]'),
+      nedenKart: $('[data-neden-kart]'),
+      kucuk,
+      sadeyeGec: () => { kok.classList.remove('canli'); kok.classList.add('sade'); gosterilecek.forEach((e) => e.classList.add('gorundu')) }
+    }))
+    .catch(() => { kok.classList.remove('canli'); kok.classList.add('sade') })
+}

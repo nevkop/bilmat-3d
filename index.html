@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BİLMAT — Akıllı Ders Dağıtımı · Nasıl çalışır?</title>
+  <meta name="description" content="MEB okulları ve Mesleki ve Teknik Anadolu Liseleri için çevrimdışı çalışan ders ve nöbet dağıtım programı. Kaydırdıkça CP-SAT çözücüsünün ders programını nasıl kurduğunu izleyin.">
+  <meta name="theme-color" content="#070A16">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://nevkop.github.io/bilmat-web/">
+  <meta name="robots" content="noindex">
+  <meta property="og:url" content="https://nevkop.github.io/bilmat-web/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:title" content="BİLMAT — Akıllı Ders Dağıtımı">
+  <meta property="og:description" content="Okulunuzun ders ve nöbet programını adilce çözün. Çevrimdışı, KVKK dostu, MEB'e uyumlu.">
+  <meta property="og:image" content="https://nevkop.github.io/bilmat-web/assets/img/paylasim.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <script>
+    /* Sade mod kararı, sayfa çizilmeden önce verilir: hareket azaltma tercihi, zayıf cihaz, veri tasarrufu
+       ya da WebGL yoksa 3D sahne hiç yüklenmez. Kullanıcı üstteki düğmeyle kendisi de seçebilir. */
+    (function () {
+      var h = document.documentElement, sade = false, t = null;
+      try { t = localStorage.getItem('bilmat-sade'); } catch (e) {}
+      var n = navigator, c = n.connection || {};
+      var hareketAz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var zayif = (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || (n.deviceMemory && n.deviceMemory <= 2) || c.saveData === true;
+      var gl = false;
+      try { var k = document.createElement('canvas'); gl = !!(window.WebGL2RenderingContext && k.getContext('webgl2')) || !!k.getContext('webgl'); } catch (e) {}
+      if (t === '1') sade = true; else if (t === '0') sade = !gl; else sade = hareketAz || zayif || !gl;
+      h.classList.add(sade ? 'sade' : 'canli');
+      if (hareketAz) h.classList.add('hareket-az');
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/deneyim.css?v=2704ff1150">
+  <link rel="modulepreload" href="assets/js/3d/deneyim.js?v=e976d6244d">
+</head>
+<body>
+<a href="#icerik" class="atla">İçeriğe geç</a>
+<div class="ilerleme-cubugu" aria-hidden="true"><span></span></div>
+
+<!-- ============ ÜST MENÜ ============ -->
+<header id="ust">
+  <div class="ust-ic">
+    <a href="#icerik" class="marka" aria-label="BİLMAT ana sayfa">
+      <img src="assets/img/logo-mark.png" alt="" width="36" height="36">
+      <span>BİLMAT</span>
+    </a>
+    <nav class="ust-nav" aria-label="Ana menü">
+      <a href="#hikaye-1">Nasıl çalışır?</a>
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#ekranlar">Ekranlar</a>
+      <a href="#videolar">Videolar</a>
+      <a href="#sss">SSS</a>
+    </nav>
+    <div class="ust-sag">
+      <button type="button" class="sade-dugme" data-sade-dugme aria-pressed="false" title="Animasyonları aç / kapat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+        <span data-sade-yazi>Sade görünüm</span>
+      </button>
+      <a href="#kurulum" class="dugme dugme-ana dugme-kucuk ust-cta">Ücretsiz dene</a>
+      <button id="menu-ac" type="button" class="menu-dugme" aria-expanded="false" aria-controls="mobil-menu" aria-label="Menüyü aç">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="mobil-menu" class="hidden">
+    <a href="#hikaye-1">Nasıl çalışır?</a>
+    <a href="#ozellikler">Özellikler</a>
+    <a href="#ekranlar">Ekranlar</a>
+    <a href="#videolar">Videolar</a>
+    <a href="#kurulum">Deneme ve kurulum</a>
+    <a href="#sss">Sıkça sorulanlar</a>
+    <a href="https://nevkop.github.io/bilmat-web/">Klasik sayfa</a>
+  </div>
+</header>
+
+<main id="icerik">
+
+<!-- ============ HİKÂYE: kaydırdıkça çözücü programı kurar ============ -->
+<section id="hikaye" class="hikaye" aria-label="BİLMAT ders programını nasıl kurar?">
+  <div class="sahne-kap" aria-hidden="true">
+    <canvas id="sahne"></canvas>
+    <div class="sahne-perde"></div>
+    <div class="etiketler" data-etiketler></div>
+    <div class="hud" data-hud>
+      <p class="hud-baslik"><span class="nabiz"></span>CP-SAT çözücüsü çalışıyor</p>
+      <dl>
+        <div><dt>Yerleşen ders</dt><dd><b data-hud-yerlesen>0</b> / <span data-hud-toplam>0</span></dd></div>
+        <div><dt>Ceza puanı</dt><dd><b data-hud-ceza>1.240</b></dd></div>
+        <div><dt>Kesin kural ihlali</dt><dd><b class="yesil">0</b></dd></div>
+        <div><dt>Paralel arama</dt><dd><b data-hud-cekirdek>8</b> çekirdek</dd></div>
+      </dl>
+      <div class="hud-cubuk"><span data-hud-cubuk></span></div>
+    </div>
+    <div class="neden-kart" data-neden-kart>
+      <p class="neden-ust"><span class="rozet rozet-yuksek">Yüksek</span> Perşembe 1. saat boş olsun</p>
+      <p class="neden-durum">Karşılanamadı</p>
+      <p class="neden-gerekce"><b>Neden?</b> Sınıfın 4 saatlik atölye bloğu <span class="rozet rozet-kesin">Kesin</span> ve öğretmenin kapalı günü <span class="rozet rozet-kesin">Kesin</span> bu istekle birlikte sağlanamıyor.</p>
+    </div>
+  </div>
+
+  <div class="adimlar">
+    <!-- 0 · Giriş -->
+    <div class="adim adim-giris" id="hikaye-0">
+      <div class="adim-kart giris-kart">
+        <p class="rozet-cizgi"><span class="nokta"></span>Sürüm <span data-surum>0.2.10</span> yayında · Windows 10/11</p>
+        <h1>Okulunuzun ders ve nöbet programını <span class="parlak">saniyeler içinde adilce</span> çözün</h1>
+        <p class="giris-alt">MEB okulları ve Mesleki ve Teknik Anadolu Liseleri için <strong>çevrimdışı</strong> çalışan masaüstü ders dağıtım programı. Hesabı Google OR-Tools <strong>CP-SAT</strong> motoru yapar; verileriniz okul bilgisayarından çıkmaz.</p>
+        <div class="dugmeler">
+          <a href="#kurulum" class="dugme dugme-ana">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+            30 gün ücretsiz dene
+          </a>
+          <button type="button" class="dugme dugme-cam" data-video-ac>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg>
+            Bir dakikada BİLMAT
+          </button>
+        </div>
+        <a href="#hikaye-1" class="kaydir-ipucu"><span class="fare"><span></span></span>Kaydırın: çözücü programı gözünüzün önünde kursun</a>
+      </div>
+    </div>
+
+    <!-- 1 · Veri -->
+    <div class="adim" id="hikaye-1">
+      <div class="adim-kart">
+        <p class="adim-no">1 · Veriler</p>
+        <h2>Her ders saati bir değişken</h2>
+        <p>Öğretmenler MEBBİS e-Personel listesinden tek seferde gelir; dersler güncel haftalık ders çizelgelerine göre hazırdır. Ekrandaki her küp bir ders saati, her renk bir öğretmen.</p>
+        <p class="kucuk-not">Orta büyüklükte bir okulda yüzlerce ders saati ve milyonlarca olası yerleşim vardır. Elle denemek günler sürer.</p>
+        <img class="sade-gorsel" src="assets/img/ekranlar/mebbis.webp" loading="lazy" width="1600" height="892" alt="MEBBİS'ten öğretmen aktar penceresi">
+      </div>
+    </div>
+
+    <!-- 2 · Kurallar -->
+    <div class="adim" id="hikaye-2">
+      <div class="adim-kart">
+        <p class="adim-no">2 · Kurallar</p>
+        <h2>Önce kesin kurallar</h2>
+        <p>Okulun ders saatleri, öğretmenlerin kapalı saatleri, atölyeler, bölünmüş ve birleşik sınıflar… Kırmızı hücrelere ders konamaz; bir öğretmen aynı saatte iki sınıfta olamaz.</p>
+        <p>Her kurala önemini siz verirsiniz:</p>
+        <p class="onem-satiri"><span class="rozet rozet-kesin">Kesin</span><span class="rozet rozet-yuksek">Yüksek</span><span class="rozet rozet-orta">Orta</span><span class="rozet rozet-dusuk">Düşük</span></p>
+        <p class="kucuk-not">Kesin kurallar asla çiğnenmez; ötekiler önem sırasıyla karşılanır.</p>
+        <img class="sade-gorsel" src="assets/img/ekranlar/kurallar.webp" loading="lazy" width="1600" height="892" alt="Kurallar ve İstekler ekranı">
+      </div>
+    </div>
+
+    <!-- 3 · Arama -->
+    <div class="adim" id="hikaye-3">
+      <div class="adim-kart">
+        <p class="adim-no">3 · Çözücü</p>
+        <h2>Bütün kurallar aynı anda tartılır</h2>
+        <p>BİLMAT dersleri tek tek deneyip tıkanınca başa dönmez. Google OR-Tools CP-SAT motoru bütün kuralları birlikte hesaplar; bilgisayarın bütün çekirdekleri paralel arar, biri daha iyi bir çözüm bulunca ötekiler oradan devam eder.</p>
+        <p class="kucuk-not">Ceza puanı düştükçe program iyileşir. Alt sınır, ulaşılabilecek en iyi noktayı gösterir; ne kadar yaklaşıldığını görürsünüz.</p>
+      </div>
+    </div>
+
+    <!-- 4 · Sonuç -->
+    <div class="adim" id="hikaye-4">
+      <div class="adim-kart">
+        <p class="adim-no">4 · Sonuç</p>
+        <h2>Her sınıfın programı hazır</h2>
+        <p>Hiçbir öğretmen aynı saatte iki yerde değil. Aynı dersin saatleri haftaya dengeli yayılır, öğretmenlerin boş saatleri azaltılır, uzun atölye dersleri bloklar halinde yerleşir.</p>
+        <p class="kucuk-not">Öğretmen, sınıf ve derslik programları tek A4 sayfada; çarşaf liste ve Excel çıktısı da hazır.</p>
+        <img class="sade-gorsel" src="assets/img/ekranlar/cizelgeler-800.webp" loading="lazy" width="800" height="446" alt="Çizelgeler ekranı: öğretmen programı">
+      </div>
+    </div>
+
+    <!-- 5 · Neden? -->
+    <div class="adim" id="hikaye-5">
+      <div class="adim-kart">
+        <p class="adim-no">5 · Açıklama</p>
+        <h2>Karşılanamayan isteğin gerekçesi</h2>
+        <p>Bir istek karşılanamazsa BİLMAT bunu saklamaz. “Neden?” düğmesi, isteğin hangi kesin kurallarla birlikte sağlanamadığını açıkça yazar; öğretmene açıklamayla dönersiniz.</p>
+        <a href="#ekranlar" class="metin-bag">Ekranlara göz atın <span aria-hidden="true">→</span></a>
+        <img class="sade-gorsel" src="assets/img/ekranlar/neden.webp" loading="lazy" width="1584" height="961" alt="Öğretmen istek raporu ve Neden açıklamaları">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ÖZELLİKLER ============ -->
+<section id="ozellikler" class="bolum">
+  <div class="kap">
+    <div class="bolum-bas" data-goster>
+      <p class="ust-yazi">Neden BİLMAT?</p>
+      <h2>Tahmin değil, hesap</h2>
+      <p>Program; kuralları sizin belirlediğiniz önemle tartar, sonucu açıklar ve okulun verisini okulda bırakır.</p>
+    </div>
+    <div class="ozellik-izgara">
+      <article class="cam-kart ozellik" data-goster data-isik>
+        <span class="simge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></span>
+        <h3>Matematiksel çözücü (CP-SAT)</h3>
+        <p>Dersleri tek tek deneyip tıkanınca başa dönmez. Google OR-Tools CP-SAT motoru bütün kuralları aynı anda hesaplar; bütün çekirdekler paralel çalışır.</p>
+      </article>
+      <article class="cam-kart ozellik" data-goster data-isik>
+        <span class="simge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg></span>
+        <h3>4 kademeli önem ve “Neden?” raporu</h3>
+        <p>Kesin kurallar asla çiğnenmez, ötekiler sırayla karşılanır. Karşılanamayan bir istek olursa program hangi kuralla çatıştığını gerekçesiyle yazar.</p>
+      </article>
+      <article class="cam-kart ozellik" data-goster data-isik>
+        <span class="simge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v9h14v-9M9 19v-5h6v5"/></svg></span>
+        <h3>MEB'e tam uyum</h3>
+        <ul>
+          <li>Öğretmenler MEBBİS e-Personel listesinden tek seferde aktarılır.</li>
+          <li>Dersler güncel haftalık ders çizelgelerine göre hazır gelir.</li>
+          <li>Nöbetler tek tıkla, dengeli biçimde dağıtılır.</li>
+          <li>“Bugün okulda”: şu anki ders, kim derste, boşta olan sınıf.</li>
+        </ul>
+      </article>
+      <article class="cam-kart ozellik" data-goster data-isik>
+        <span class="simge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <h3>%100 çevrimdışı ve KVKK dostu</h3>
+        <p>Bütün veriler okul bilgisayarındaki yerel veritabanında durur; hiçbir sunucuya ya da buluta gönderilmez. Program her değişiklikten önce otomatik yedek alır.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EKRANLAR ============ -->
+<section id="ekranlar" class="bolum">
+  <div class="kap">
+    <div class="bolum-bas" data-goster>
+      <p class="ust-yazi">Programdan ekranlar</p>
+      <h2>Her şey tek pencerede</h2>
+      <p>Görsele dokunursanız büyür. Ekranlar sahte isimli deneme verisinden alınmıştır.</p>
+    </div>
+
+    <div class="ekran-satir" data-goster>
+      <div class="ekran-metin">
+        <p class="adim-no">Çizelgeler</p>
+        <h3>Sürükle, bırak, kilitle</h3>
+        <p>Bir derse tıklayınca ilgili sınıfın programı yanda açılır; saatler renklenir: yeşil boş, kırmızı kural çiğner. Sürükleyip bırakınca önce öneri gösterilir.</p>
+      </div>
+      <button type="button" class="ekran-cerceve" data-egim data-buyut="assets/img/ekranlar/cizelgeler.webp" data-baslik="Çizelgeler: öğretmen programı, sürükle-bırak düzenleme ve kilitler">
+        <img src="assets/img/ekranlar/cizelgeler.webp" srcset="assets/img/ekranlar/cizelgeler-800.webp 800w, assets/img/ekranlar/cizelgeler.webp 1600w" sizes="(min-width:1024px) 640px, 92vw" loading="lazy" width="1600" height="892" alt="Çizelgeler ekranı: öğretmen haftalık programı, kilitler ve düzenleme araçları">
+      </button>
+    </div>
+
+    <div class="ekran-satir ters" data-goster>
+      <div class="ekran-metin">
+        <p class="adim-no">Genel Bakış</p>
+        <h3>Bugün okulda neler oluyor?</h3>
+        <p>Açılışta günün akışı görünür: şu an kaçıncı ders, kaç sınıf ve öğretmen derste, hangi saatte ders görevlisi eksik.</p>
+      </div>
+      <button type="button" class="ekran-cerceve" data-egim data-buyut="assets/img/ekranlar/genel.webp" data-baslik="Genel Bakış: günün akışı ve anlık durum">
+        <img src="assets/img/ekranlar/genel.webp" loading="lazy" width="1600" height="892" alt="Genel Bakış ekranı: derste olan sınıf ve öğretmen sayıları, günün ders akışı">
+      </button>
+    </div>
+
+    <div class="ekran-satir" data-goster>
+      <div class="ekran-metin">
+        <p class="adim-no">MEBBİS aktarımı</p>
+        <h3>Öğretmenler tek seferde</h3>
+        <p>e-Personel listesini yapıştırmanız ya da Excel dosyasını seçmeniz yeterli. Mevcut öğretmenler eşleşir, yeniler ayrı gösterilir; neyin değişeceğini aktarmadan önce görürsünüz.</p>
+      </div>
+      <button type="button" class="ekran-cerceve" data-egim data-buyut="assets/img/ekranlar/mebbis.webp" data-baslik="MEBBİS'ten öğretmen aktarımı: önizleme">
+        <img src="assets/img/ekranlar/mebbis.webp" loading="lazy" width="1600" height="892" alt="MEBBİS'ten öğretmen aktar penceresi: eşleşen öğretmenler ve değişecek alanlar">
+      </button>
+    </div>
+
+    <div class="ekran-satir ters" data-goster>
+      <div class="ekran-metin">
+        <p class="adim-no">Kurallar ve istekler</p>
+        <h3>Kapalı saat, istemiyor, tercih</h3>
+        <p>Öğretmen isteklerini fırçayla saat tablosuna boyarsınız; her isteğe Kesin, Yüksek, Orta ya da Düşük önem verilir.</p>
+      </div>
+      <button type="button" class="ekran-cerceve" data-egim data-buyut="assets/img/ekranlar/kurallar.webp" data-baslik="Kurallar ve İstekler: önem dağılımı ve saat tercihleri">
+        <img src="assets/img/ekranlar/kurallar.webp" loading="lazy" width="1600" height="892" alt="Kurallar ve İstekler ekranı: önem dağılımı ve saat tercih tablosu">
+      </button>
+    </div>
+
+    <div class="ekran-satir" data-goster>
+      <div class="ekran-metin">
+        <p class="adim-no">“Neden?” raporu</p>
+        <h3>Gerekçesiyle açıklama</h3>
+        <p>Öğretmen istek raporu hangi isteğin neden karşılanamadığını yazar; “Neden?” düğmesi çatışan kesin kuralları tek tek gösterir.</p>
+      </div>
+      <button type="button" class="ekran-cerceve" data-egim data-buyut="assets/img/ekranlar/neden.webp" data-baslik="Öğretmen istek raporu ve “Neden?” açıklamaları">
+        <img src="assets/img/ekranlar/neden.webp" loading="lazy" width="1584" height="961" alt="Öğretmen istek raporu: karşılanmayan istekler ve Neden açıklamaları">
+      </button>
+    </div>
+
+    <div class="ekran-satir ters" data-goster>
+      <div class="ekran-metin">
+        <p class="adim-no">Nöbet ve çıktılar</p>
+        <h3>Nöbetler dengeli, programlar tek A4</h3>
+        <p>“Otomatik öner” nöbetleri günlere ve yerlere dengeli dağıtır. Öğretmen, sınıf ve derslik el programları tebliğ metni ve imza alanıyla tek sayfaya sığar.</p>
+        <button type="button" class="metin-bag" data-buyut="assets/img/ekranlar/a4.webp" data-baslik="Öğretmen el programı: tek A4 sayfa">Tek A4 çıktı örneğini aç <span aria-hidden="true">→</span></button>
+      </div>
+      <button type="button" class="ekran-cerceve" data-egim data-buyut="assets/img/ekranlar/nobet.webp" data-baslik="Nöbet: otomatik öneri ve yer-gün tablosu">
+        <img src="assets/img/ekranlar/nobet.webp" loading="lazy" width="1600" height="892" alt="Nöbet ekranı: öğretmen listesi, ders programı ve gün-yer nöbet tablosu">
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VİDEOLAR ============ -->
+<section id="videolar" class="bolum">
+  <div class="kap">
+    <div class="vitrin" data-goster>
+      <div class="vitrin-metin">
+        <p class="ust-yazi">Videolar</p>
+        <h2>Bir dakikada BİLMAT</h2>
+        <p>Kapalı saatlerden önem derecelerine, dağıtımdan “Neden?” raporuna kadar programın nasıl çalıştığını kısa bir videoda izleyin.</p>
+        <button type="button" class="dugme dugme-ana" data-video-ac>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg>
+          Sesli izle <span class="soluk">· 51 sn</span>
+        </button>
+      </div>
+      <button type="button" class="vitrin-video" data-video-ac aria-label="Tanıtım videosunu sesli oynat">
+        <video data-onizleme muted loop playsinline preload="none" poster="assets/img/paylasim.jpg" width="1280" height="720">
+          <source data-src="assets/video/bilmat-tanitim.mp4" type="video/mp4">
+        </video>
+        <span class="oynat-dairesi"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+      </button>
+    </div>
+
+    <div class="bolum-bas sola" data-goster>
+      <h3 class="alt-baslik">Konu konu BİLMAT</h3>
+      <p>Her biri yaklaşık bir dakika; telefonda dikey izlemeye uygundur.</p>
+    </div>
+    <div class="video-serit">
+      <button type="button" class="video-kart" data-goster data-video="assets/video/bugun-okulda.mp4" data-baslik="Bugün Okulda: ana ekran">
+        <span class="video-kapak"><img src="assets/img/kapak/video11.webp" loading="lazy" width="540" height="680" alt=""><span class="sure">46 sn</span><span class="kucuk-oynat"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+        <span class="video-ad">Bugün Okulda: ana ekran</span>
+        <span class="video-aciklama">O anki ders, günün akışı, nöbetçiler; gelmeyen öğretmenin boş dersleri tek dokunuşla nöbetçiye.</span>
+        <span class="video-boyut">4 MB · dokununca yüklenir</span>
+      </button>
+      <button type="button" class="video-kart" data-goster data-video="assets/video/dort-gunden-dakikalara.mp4" data-baslik="Dört günden dakikalara">
+        <span class="video-kapak"><img src="assets/img/kapak/video4.webp" loading="lazy" width="540" height="680" alt=""><span class="sure">59 sn</span><span class="kucuk-oynat"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+        <span class="video-ad">Dört günden dakikalara</span>
+        <span class="video-aciklama">Yıllarca programı elle yapan bir idarecinin gözünden: istekler, önem dereceleri, rastgeleliğe yer bırakmayan dağıtım.</span>
+        <span class="video-boyut">5 MB · dokununca yüklenir</span>
+      </button>
+      <button type="button" class="video-kart" data-goster data-video="assets/video/meslek-lisesinde-program.mp4" data-baslik="Meslek lisesinde ders programı">
+        <span class="video-kapak"><img src="assets/img/kapak/video8.webp" loading="lazy" width="540" height="680" alt=""><span class="sure">54 sn</span><span class="kucuk-oynat"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+        <span class="video-ad">Meslek lisesinde ders programı</span>
+        <span class="video-aciklama">MEM sınıflarının sabit günleri, işletme günleri, görevlendirmeler ve atölyeler: hepsini bir kez söyleyin.</span>
+        <span class="video-boyut">4,5 MB · dokununca yüklenir</span>
+      </button>
+      <button type="button" class="video-kart" data-goster data-video="assets/video/dagitimin-mantigi.mp4" data-baslik="Ders dağıtımının mantığı">
+        <span class="video-kapak"><img src="assets/img/kapak/video9.webp" loading="lazy" width="540" height="680" alt=""><span class="sure">60 sn</span><span class="kucuk-oynat"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+        <span class="video-ad">Ders dağıtımının mantığı</span>
+        <span class="video-aciklama">Deneme-yanılma ile CP-SAT arasındaki fark: kesin kurallar, alt sınır ve gerekçeli rapor.</span>
+        <span class="video-boyut">5 MB · dokununca yüklenir</span>
+      </button>
+      <button type="button" class="video-kart" data-goster data-video="assets/video/dogru-kullanim-7-adim.mp4" data-baslik="BİLMAT'ı doğru kullanmak: 7 adım">
+        <span class="video-kapak"><img src="assets/img/kapak/video5.webp" loading="lazy" width="540" height="680" alt=""><span class="sure">61 sn</span><span class="kucuk-oynat"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+        <span class="video-ad">BİLMAT'ı doğru kullanmak: 7 adım</span>
+        <span class="video-aciklama">Veri girişinden çıktıya önerilen çalışma sırası ve en sık yapılan önem derecesi hataları.</span>
+        <span class="video-boyut">4 MB · dokununca yüklenir</span>
+      </button>
+      <button type="button" class="video-kart" data-goster data-video="assets/video/ogretmen-istek-formu.mp4" data-baslik="Öğretmen istek formu">
+        <span class="video-kapak"><img src="assets/img/kapak/video7.webp" loading="lazy" width="540" height="680" alt=""><span class="sure">25 sn</span><span class="kucuk-oynat"><svg viewBox="0 0 24 24" aria-hidden="true" class="dolu"><path d="M8 5.5v13l11-6.5z"/></svg></span></span>
+        <span class="video-ad">Öğretmen istek formu</span>
+        <span class="video-aciklama">Formu dağıtın; öğretmen R ve X ile işaretlesin, siz “Formdan gir” ile aktarın.</span>
+        <span class="video-boyut">2 MB · dokununca yüklenir</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DENEME VE KURULUM ============ -->
+<section id="kurulum" class="bolum">
+  <div class="kap">
+    <div class="bolum-bas" data-goster>
+      <p class="ust-yazi">Deneme sürümü ve kurulum</p>
+      <h2>Üç adımda okulunuzda</h2>
+    </div>
+    <div id="indir" class="kurulum-izgara">
+      <div class="cam-kart indir-kart" data-goster data-isik>
+        <div class="indir-bas">
+          <img src="assets/img/logo-mark.png" alt="" width="52" height="52">
+          <div><h3>30 gün ücretsiz deneme</h3><p>Sürüm <span data-surum>0.2.10</span> · Windows 10/11 · <span data-boyut>163 MB</span></p></div>
+        </div>
+        <ul class="tikli">
+          <li>Bütün ekranlar, veri girişi ve <strong>MEBBİS'ten öğretmen aktarma</strong> açıktır.</li>
+          <li>Çıktılar önizlenebilir; önizlemede <strong>DENEME</strong> damgası bulunur.</li>
+          <li>Otomatik dağıtım, düzeltmelerin kaydı ve PDF / Excel kaydı <strong>lisansla</strong> açılır.</li>
+          <li>Kayıt, e-posta ya da kart bilgisi istenmez. Deneme verileriniz lisansla aynen devam eder.</li>
+        </ul>
+        <p class="kucuk-not"><strong>Lisans nasıl alınır?</strong> Programdaki Lisans ekranında görünen “Bilgisayar Kodu”nu e-postayla iletin; lisans dosyanız size gönderilir.</p>
+        <a href="https://github.com/nevkop/bilmat-surumler/releases/download/v0.2.10/BILMAT-Kurulum-0.2.10.exe" class="dugme dugme-ana dugme-genis" data-indir-dosya>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+          Kurulum dosyasını indir <span class="soluk">(v<span data-surum>0.2.10</span>)</span>
+        </a>
+        <div class="bag-satiri">
+          <a href="https://github.com/nevkop/bilmat-surumler/releases/latest" target="_blank" rel="noopener">Sürüm notları ve önceki sürümler</a>
+          <a href="assets/kilavuz/BILMAT-kullanim-kilavuzu.pdf" target="_blank" rel="noopener">Kullanım kılavuzu (PDF)</a>
+        </div>
+        <div class="mobil-not hidden" data-mobil-not>
+          <p><strong>Telefondan mı bakıyorsunuz?</strong> BİLMAT Windows bilgisayarda çalışır. Bağlantıyı kopyalayıp bilgisayarınızdan açabilirsiniz.</p>
+          <button type="button" class="dugme dugme-cam dugme-kucuk" data-kopyala="https://github.com/nevkop/bilmat-surumler/releases/latest">İndirme bağlantısını kopyala</button>
+        </div>
+      </div>
+
+      <div class="cam-kart" data-goster data-isik>
+        <h3>Güvenli kurulum</h3>
+        <ol class="adim-listesi">
+          <li><span>1</span><p><strong>İndirin.</strong> Kurulum dosyasını yalnızca bu sayfadaki ya da resmî sürüm sayfasındaki bağlantıdan alın.</p></li>
+          <li><span>2</span><p><strong>Çalıştırın.</strong> Kurulum birkaç dakika sürer; programı yalnız kendiniz ya da tüm kullanıcılar için kurabilirsiniz.</p></li>
+          <li><span>3</span><p><strong>Başlayın.</strong> Rehber ekranı sizi adım adım götürür: okul ve ders saatleri, öğretmenler, sınıflar, dersler, dağıtım.</p></li>
+        </ol>
+        <div class="uyari">
+          <h4>Windows mavi bir uyarı gösterirse</h4>
+          <p>“Windows bilgisayarınızı korudu” uyarısı, kurulum dosyası henüz ticari bir kod imzası taşımadığı için çıkar. Dosya bu sayfadan indirildiyse önce <b>Ek bilgi</b>, sonra <b>Yine de çalıştır</b>'a tıklayın.</p>
+          <p class="kucuk-not">Bu uyarı yalnız ilk kurulumda çıkar; güncellemeler program içinden gelir.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="kilavuz" class="cam-kart kilavuz" data-goster>
+      <div>
+        <h3>Detaylı kullanım kılavuzu</h3>
+        <p>Kurulumdan çıktıya kadar her ekran, ekran görüntüleriyle adım adım. <span class="soluk">PDF · 14 sayfa · 3 MB</span></p>
+      </div>
+      <a href="assets/kilavuz/BILMAT-kullanim-kilavuzu.pdf" target="_blank" rel="noopener" class="dugme dugme-cam">Kılavuzu aç</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NELER YENİ (main.js GitHub'dan doldurur) ============ -->
+<section id="yenilikler" class="bolum" data-yenilikler hidden>
+  <div class="kap dar">
+    <div class="bolum-bas">
+      <p class="ust-yazi">Değişiklik günlüğü</p>
+      <h2>Neler yeni?</h2>
+      <p>BİLMAT sık sık güncellenir; kurulu program yeni sürümü kendisi bulur.</p>
+    </div>
+    <div class="surum-liste" data-yenilik-liste></div>
+    <p class="orta"><a class="metin-bag" href="https://github.com/nevkop/bilmat-surumler/releases" target="_blank" rel="noopener">Bütün sürümler ve notları →</a></p>
+  </div>
+</section>
+
+<!-- ============ SSS ============ -->
+<section id="sss" class="bolum">
+  <div class="kap dar">
+    <div class="bolum-bas" data-goster>
+      <p class="ust-yazi">Sıkça sorulan sorular</p>
+      <h2>Aklınıza takılanlar</h2>
+    </div>
+    <div class="sss-liste">
+      <details open><summary>İnternet bağlantısı gerekir mi?</summary><div>Hayır. Dağıtım dahil bütün işlemler okul bilgisayarında yapılır. İnternet yalnızca yeni sürüm denetimi ve isterseniz el programlarını öğretmenlere e-postayla göndermek için kullanılır.</div></details>
+      <details><summary>Verilerimiz güvende mi?</summary><div>Öğretmen, sınıf ve program bilgileri bilgisayarınızdaki yerel veritabanında tutulur; hiçbir sunucuya ya da buluta gönderilmez. Program önemli değişikliklerden önce otomatik yedek alır. Projeyi başka bilgisayara taşımak için Projeler ekranındaki “Dışa aktar” ile tek dosya oluşturursunuz.</div></details>
+      <details><summary>Meslek liseleri (MTAL), atölyeler ve bölünmüş sınıflar destekleniyor mu?</summary><div>Evet; BİLMAT bir meslek lisesinin ihtiyaçlarıyla geliştirildi. Atölye ve derslikler ayrı tanımlanır, uzun atölye dersleri bloklar halinde (örneğin 4 + 4) yerleştirilir, birleşik ya da gruplara bölünmüş sınıflar (örneğin 10/C-E) ve seçmeli dersler desteklenir.</div></details>
+      <details><summary>Program nasıl güncelleniyor?</summary><div>Kurulu program yeni sürüm çıktığında bunu kendisi bulur ve size haber verir; yeniden kurulum gerekmez. Verileriniz ve projeleriniz güncellemeden etkilenmez. Bütün notlar <a href="https://github.com/nevkop/bilmat-surumler/releases" target="_blank" rel="noopener">sürümler sayfasında</a>.</div></details>
+      <details><summary>Hangi bilgisayarlarda çalışır?</summary><div>Windows 10 ve Windows 11 yüklü bilgisayarlarda çalışır. Çözücü bilgisayarın bütün işlemci çekirdeklerini kullanır; çekirdek sayısı arttıkça dağıtım hızlanır.</div></details>
+      <details><summary>Lisans ve destek için nasıl ulaşabilirim?</summary><div>Programdaki <strong>Lisans</strong> ekranında bilgisayarınıza özel bir “Bilgisayar Kodu” görünür. Bu kodu e-postayla iletmeniz yeterli. Kurulum ya da kullanım sorularınız için de aynı adrese yazabilirsiniz: <a href="mailto:nevzatkoparan@hotmail.com">nevzatkoparan@hotmail.com</a></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KAPANIŞ ============ -->
+<section id="iletisim" class="bolum">
+  <div class="kap">
+    <div class="kapanis" data-goster>
+      <div class="kapanis-izgara" aria-hidden="true"></div>
+      <h2>Okulunuzda denemek veya lisans bilgisi almak için iletişime geçin.</h2>
+      <p>Kurulumda, verilerin hazırlanmasında ya da ilk dağıtımda takıldığınız bir yer olursa yazmanız yeterli.</p>
+      <div class="dugmeler orta">
+        <a href="mailto:nevzatkoparan@hotmail.com?subject=B%C4%B0LMAT%20hakk%C4%B1nda" class="dugme dugme-beyaz">E-posta gönder</a>
+        <button type="button" class="dugme dugme-cam" data-kopyala="nevzatkoparan@hotmail.com">Adresi kopyala</button>
+      </div>
+      <p class="soluk">nevzatkoparan@hotmail.com</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="alt">
+  <div class="kap alt-ic">
+    <a href="#icerik" class="marka"><img src="assets/img/logo-mark.png" alt="" width="32" height="32" loading="lazy"><span>BİLMAT</span></a>
+    <div>
+      <p><span class="soluk">Geliştirici:</span> Nevzat Koparan · <a href="mailto:nevzatkoparan@hotmail.com">nevzatkoparan@hotmail.com</a> <button type="button" class="kopyala-kucuk" data-kopyala="nevzatkoparan@hotmail.com" aria-label="E-posta adresini kopyala">Kopyala</button></p>
+      <p class="soluk">© <span data-yil>2026</span> BİLMAT. Tüm hakları saklıdır. · <a href="https://nevkop.github.io/bilmat-web/">Klasik sayfa</a></p>
+    </div>
+  </div>
+</footer>
+
+<!-- ============ BÜYÜTME ============ -->
+<div id="buyutme" class="pencere hidden" role="dialog" aria-modal="true" aria-label="Büyütülmüş ekran görüntüsü">
+  <div class="buyutme-ic">
+    <div class="pencere-ust">
+      <p id="buyutme-baslik"></p>
+      <button type="button" class="kapat" data-kapat aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="buyutme-alan">
+      <img id="buyutme-resim" alt="">
+    </div>
+    <p class="ipucu">Kaydırarak gezinebilir, dokunarak sığdır / tam boyut arasında geçebilirsiniz.</p>
+  </div>
+</div>
+
+<!-- ============ VİDEO PENCERESİ ============ -->
+<div id="video-pencere" class="pencere video-pencere hidden" role="dialog" aria-modal="true" aria-label="BİLMAT tanıtım videosu">
+  <button type="button" class="kapat kapat-kose" data-kapat aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="video-ic">
+    <p id="video-baslik"></p>
+    <video id="video" controls playsinline preload="none" data-src="assets/video/bilmat-tanitim.mp4"></video>
+  </div>
+</div>
+<div id="bildirim" class="opacity-0 translate-y-4" role="status" aria-live="polite"></div>
+
+<script src="assets/js/main.js" defer></script>
+<script type="module" src="assets/js/3d/deneyim.js?v=e976d6244d"></script>
+</body>
+</html>
