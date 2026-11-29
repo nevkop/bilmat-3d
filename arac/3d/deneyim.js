@@ -1,4 +1,4 @@
-/* BİLMAT 3D tanıtım sayfası — hafif katman (Three.js içermez).
+/* BİLMAT 3D tanıtım sayfası — hafif katman (Three.js içermez). ?kalite=yuksek|orta|dusuk kaliteyi sabitler, ?fps=1 sayaç gösterir.
    Kaydırmaya bağlı görünürlük, ekran görüntüsü eğimi, video önizlemesi ve sade mod düğmesi.
    3D sahne yalnız "canlı" modda, ayrı bir parça olarak (sahne.js) yüklenir. */
 const kok = document.documentElement
@@ -57,12 +57,11 @@ function kaydirmaIsle() {
   if (sade) return
   // Adım kartları: ekranın ortasına yaklaştıkça belirir, uzaklaştıkça söner
   for (const k of kartlar) {
-    const r = k.getBoundingClientRect()
+    const r = k.closest('.adim').getBoundingClientRect()
     if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) continue
-    const merkez = r.top + r.height / 2
-    const hedef = kucuk ? vh * 0.62 : vh * 0.5
-    const uzak = Math.abs(merkez - hedef) / (vh * (kucuk ? 0.5 : 0.55))
-    const g = k.closest('.adim-giris') ? sinirla(1.25 - Math.max(0, hedef - merkez) / (vh * 0.45)) : sinirla(1.35 - uzak * 1.15)
+    let g
+    if (k.closest('.adim-giris')) g = sinirla(1.25 + r.top / (vh * 0.55))
+    else g = sinirla(Math.min((vh * 0.8 - r.top) / (vh * 0.3), (r.bottom - vh * (kucuk ? 0.55 : 0.35)) / (vh * 0.3)))
     k.style.setProperty('--g', g.toFixed(3))
   }
   // Ekran görüntüleri: aşağıdan gelirken eğik, ekranın üst yarısına varınca düz
@@ -97,12 +96,11 @@ if (onizleme && !sade && !kucuk && !veriAz && !hareketAz && 'IntersectionObserve
 if (!sade) {
   import('./sahne.js')
     .then((m) => m.baslat({
-      bolum: $('#hikaye'),
       tuval: $('#sahne'),
-      etiketKap: $('[data-etiketler]'),
       hud: $('[data-hud]'),
-      nedenKart: $('[data-neden-kart]'),
       kucuk,
+      kaliteSabit: (new URLSearchParams(location.search).get('kalite') || '').replace(/[^a-z]/g, '') || null,
+      fpsGoster: new URLSearchParams(location.search).get('fps') === '1',
       sadeyeGec: () => { kok.classList.remove('canli'); kok.classList.add('sade'); gosterilecek.forEach((e) => e.classList.add('gorundu')) }
     }))
     .catch(() => { kok.classList.remove('canli'); kok.classList.add('sade') })

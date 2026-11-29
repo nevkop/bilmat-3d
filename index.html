@@ -36,12 +36,28 @@
       if (hareketAz) h.classList.add('hareket-az');
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/deneyim.css?v=2704ff1150">
-  <link rel="modulepreload" href="assets/js/3d/deneyim.js?v=e976d6244d">
+  <link rel="stylesheet" href="assets/css/deneyim.css?v=60f7d1bb65">
+  <link rel="modulepreload" href="assets/js/3d/deneyim.js?v=ac61756819">
 </head>
 <body>
 <a href="#icerik" class="atla">İçeriğe geç</a>
 <div class="ilerleme-cubugu" aria-hidden="true"><span></span></div>
+<div class="sahne-kap" aria-hidden="true">
+  <canvas id="sahne"></canvas>
+  <div class="sahne-vinyet"></div>
+</div>
+<div class="hud" data-hud aria-hidden="true">
+  <p class="hud-baslik"><span class="nabiz"></span>CP-SAT çözücüsü çalışıyor</p>
+  <dl>
+    <div><dt>Yerleşen ders</dt><dd><b data-hud-yerlesen>0</b> / <span data-hud-toplam>864</span></dd></div>
+    <div><dt>Ceza puanı</dt><dd><b class="pembe" data-hud-ceza>2.480</b></dd></div>
+    <div><dt>Alt sınır</dt><dd><b class="yesil" data-hud-alt>0</b></dd></div>
+    <div><dt>Kesin kural ihlali</dt><dd><b class="yesil">0</b></dd></div>
+  </dl>
+  <canvas class="hud-grafik" width="460" height="120" data-hud-grafik></canvas>
+  <div class="hud-cubuk"><span data-hud-cubuk></span></div>
+  <p class="hud-kayit" data-hud-kayit>Arama başlıyor…</p>
+</div>
 
 <!-- ============ ÜST MENÜ ============ -->
 <header id="ust">
@@ -51,10 +67,12 @@
       <span>BİLMAT</span>
     </a>
     <nav class="ust-nav" aria-label="Ana menü">
-      <a href="#hikaye-1">Nasıl çalışır?</a>
       <a href="#ozellikler">Özellikler</a>
       <a href="#ekranlar">Ekranlar</a>
       <a href="#videolar">Videolar</a>
+      <a href="#kurulum">Kurulum</a>
+      <a href="#kilavuz">Kılavuz</a>
+      <a href="#yenilikler">Yenilikler</a>
       <a href="#sss">SSS</a>
     </nav>
     <div class="ust-sag">
@@ -62,57 +80,38 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
         <span data-sade-yazi>Sade görünüm</span>
       </button>
-      <a href="#kurulum" class="dugme dugme-ana dugme-kucuk ust-cta">Ücretsiz dene</a>
+      <a href="#indir" class="dugme dugme-ana dugme-kucuk ust-cta" data-indir><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Ücretsiz İndir</span></a>
       <button id="menu-ac" type="button" class="menu-dugme" aria-expanded="false" aria-controls="mobil-menu" aria-label="Menüyü aç">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
     </div>
   </div>
   <div id="mobil-menu" class="hidden">
-    <a href="#hikaye-1">Nasıl çalışır?</a>
     <a href="#ozellikler">Özellikler</a>
     <a href="#ekranlar">Ekranlar</a>
     <a href="#videolar">Videolar</a>
-    <a href="#kurulum">Deneme ve kurulum</a>
-    <a href="#sss">Sıkça sorulanlar</a>
+    <a href="#kurulum">Kurulum</a>
+    <a href="#kilavuz">Kullanım kılavuzu</a>
+    <a href="#yenilikler">Neler yeni?</a>
+    <a href="#sss">Sıkça Sorulan Sorular</a>
+    <a href="#iletisim">İletişim</a>
     <a href="https://nevkop.github.io/bilmat-web/">Klasik sayfa</a>
   </div>
 </header>
 
 <main id="icerik">
 
-<!-- ============ HİKÂYE: kaydırdıkça çözücü programı kurar ============ -->
+<!-- ============ HİKÂYE: sayfa boyu tek 3D sahne (assets/js/3d) ============ -->
 <section id="hikaye" class="hikaye" aria-label="BİLMAT ders programını nasıl kurar?">
-  <div class="sahne-kap" aria-hidden="true">
-    <canvas id="sahne"></canvas>
-    <div class="sahne-perde"></div>
-    <div class="etiketler" data-etiketler></div>
-    <div class="hud" data-hud>
-      <p class="hud-baslik"><span class="nabiz"></span>CP-SAT çözücüsü çalışıyor</p>
-      <dl>
-        <div><dt>Yerleşen ders</dt><dd><b data-hud-yerlesen>0</b> / <span data-hud-toplam>0</span></dd></div>
-        <div><dt>Ceza puanı</dt><dd><b data-hud-ceza>1.240</b></dd></div>
-        <div><dt>Kesin kural ihlali</dt><dd><b class="yesil">0</b></dd></div>
-        <div><dt>Paralel arama</dt><dd><b data-hud-cekirdek>8</b> çekirdek</dd></div>
-      </dl>
-      <div class="hud-cubuk"><span data-hud-cubuk></span></div>
-    </div>
-    <div class="neden-kart" data-neden-kart>
-      <p class="neden-ust"><span class="rozet rozet-yuksek">Yüksek</span> Perşembe 1. saat boş olsun</p>
-      <p class="neden-durum">Karşılanamadı</p>
-      <p class="neden-gerekce"><b>Neden?</b> Sınıfın 4 saatlik atölye bloğu <span class="rozet rozet-kesin">Kesin</span> ve öğretmenin kapalı günü <span class="rozet rozet-kesin">Kesin</span> bu istekle birlikte sağlanamıyor.</p>
-    </div>
-  </div>
-
   <div class="adimlar">
     <!-- 0 · Giriş -->
-    <div class="adim adim-giris" id="hikaye-0">
+    <div class="adim adim-giris" id="hikaye-0" data-sahne>
       <div class="adim-kart giris-kart">
         <p class="rozet-cizgi"><span class="nokta"></span>Sürüm <span data-surum>0.2.10</span> yayında · Windows 10/11</p>
         <h1>Okulunuzun ders ve nöbet programını <span class="parlak">saniyeler içinde adilce</span> çözün</h1>
         <p class="giris-alt">MEB okulları ve Mesleki ve Teknik Anadolu Liseleri için <strong>çevrimdışı</strong> çalışan masaüstü ders dağıtım programı. Hesabı Google OR-Tools <strong>CP-SAT</strong> motoru yapar; verileriniz okul bilgisayarından çıkmaz.</p>
         <div class="dugmeler">
-          <a href="#kurulum" class="dugme dugme-ana">
+          <a href="#indir" class="dugme dugme-ana">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
             30 gün ücretsiz dene
           </a>
@@ -121,70 +120,77 @@
             Bir dakikada BİLMAT
           </button>
         </div>
-        <a href="#hikaye-1" class="kaydir-ipucu"><span class="fare"><span></span></span>Kaydırın: çözücü programı gözünüzün önünde kursun</a>
+        <a href="#hikaye-1" class="kaydir-ipucu"><span class="fare"><span></span></span>Kaydırın: programın içine girelim</a>
       </div>
     </div>
 
-    <!-- 1 · Veri -->
-    <div class="adim" id="hikaye-1">
+    <!-- 1 · Çekirdek -->
+    <div class="adim" id="hikaye-1" data-sahne>
       <div class="adim-kart">
-        <p class="adim-no">1 · Veriler</p>
-        <h2>Her ders saati bir değişken</h2>
-        <p>Öğretmenler MEBBİS e-Personel listesinden tek seferde gelir; dersler güncel haftalık ders çizelgelerine göre hazırdır. Ekrandaki her küp bir ders saati, her renk bir öğretmen.</p>
-        <p class="kucuk-not">Orta büyüklükte bir okulda yüzlerce ders saati ve milyonlarca olası yerleşim vardır. Elle denemek günler sürer.</p>
+        <p class="adim-no">1 · Çekirdek açılıyor</p>
+        <h2>864 ders saati, sayısız olasılık</h2>
+        <p>24 şubeli bir okulda haftada yaklaşık 864 ders saati dağıtılır. Ekrandaki her metal modül bir ders saati; üstündeki ışık, dersi veren öğretmenin rengi.</p>
+        <p class="kucuk-not">Bu saatlerin yerleşebileceği olası programların sayısı akıl almaz büyüklüktedir. Elle denemek günler sürer.</p>
+        <img class="sade-gorsel" src="assets/img/ekranlar/cizelgeler-800.webp" loading="lazy" width="800" height="446" alt="Çizelgeler ekranı">
+      </div>
+    </div>
+
+    <!-- 2 · Veri hattı -->
+    <div class="adim" id="hikaye-2" data-sahne>
+      <div class="adim-kart">
+        <p class="adim-no">2 · Veri hattı</p>
+        <h2>Öğretmenler MEBBİS'ten tek seferde</h2>
+        <p>e-Personel listesi yapıştırılır, öğretmenler eşleşir. Her öğretmen bir kabine dönüşür; kabinde haftalık ders saati kadar modül dizilir. Dersler güncel haftalık ders çizelgelerine göre hazır gelir.</p>
         <img class="sade-gorsel" src="assets/img/ekranlar/mebbis.webp" loading="lazy" width="1600" height="892" alt="MEBBİS'ten öğretmen aktar penceresi">
       </div>
     </div>
 
-    <!-- 2 · Kurallar -->
-    <div class="adim" id="hikaye-2">
+    <!-- 3 · Kesin kurallar -->
+    <div class="adim" id="hikaye-3" data-sahne>
       <div class="adim-kart">
-        <p class="adim-no">2 · Kurallar</p>
-        <h2>Önce kesin kurallar</h2>
-        <p>Okulun ders saatleri, öğretmenlerin kapalı saatleri, atölyeler, bölünmüş ve birleşik sınıflar… Kırmızı hücrelere ders konamaz; bir öğretmen aynı saatte iki sınıfta olamaz.</p>
+        <p class="adim-no">3 · Kesin kurallar</p>
+        <h2>Önce yasak bölgeler kilitlenir</h2>
+        <p>Öğretmenlerin kapalı saatleri, okulun ders saatleri, atölyeler, bölünmüş ve birleşik sınıflar… Lazerin geçtiği yerde kapalı saatlerin üstüne kilit iner; oraya hiçbir ders konamaz.</p>
         <p>Her kurala önemini siz verirsiniz:</p>
         <p class="onem-satiri"><span class="rozet rozet-kesin">Kesin</span><span class="rozet rozet-yuksek">Yüksek</span><span class="rozet rozet-orta">Orta</span><span class="rozet rozet-dusuk">Düşük</span></p>
-        <p class="kucuk-not">Kesin kurallar asla çiğnenmez; ötekiler önem sırasıyla karşılanır.</p>
         <img class="sade-gorsel" src="assets/img/ekranlar/kurallar.webp" loading="lazy" width="1600" height="892" alt="Kurallar ve İstekler ekranı">
       </div>
     </div>
 
-    <!-- 3 · Arama -->
-    <div class="adim" id="hikaye-3">
+    <!-- 4 · CP-SAT -->
+    <div class="adim adim-uzun" id="hikaye-4" data-sahne>
       <div class="adim-kart">
-        <p class="adim-no">3 · Çözücü</p>
-        <h2>Bütün kurallar aynı anda tartılır</h2>
-        <p>BİLMAT dersleri tek tek deneyip tıkanınca başa dönmez. Google OR-Tools CP-SAT motoru bütün kuralları birlikte hesaplar; bilgisayarın bütün çekirdekleri paralel arar, biri daha iyi bir çözüm bulunca ötekiler oradan devam eder.</p>
-        <p class="kucuk-not">Ceza puanı düştükçe program iyileşir. Alt sınır, ulaşılabilecek en iyi noktayı gösterir; ne kadar yaklaşıldığını görürsünüz.</p>
+        <p class="adim-no">4 · CP-SAT çözücüsü</p>
+        <h2>8 çekirdek aynı anda arar</h2>
+        <p>BİLMAT dersleri tek tek deneyip tıkanınca başa dönmez. Google OR-Tools CP-SAT motoru bütün kuralları birlikte hesaplar; bilgisayarın her çekirdeği ayrı bir taşıyıcı kafa gibi aynı anda çalışır.</p>
+        <p class="kucuk-not">Kesin kurala uymayan aday anında geri atılır: gördüğünüz kıvılcımlar onlar.</p>
       </div>
     </div>
 
-    <!-- 4 · Sonuç -->
-    <div class="adim" id="hikaye-4">
+    <!-- 5 · Paylaşılan ilerleme -->
+    <div class="adim adim-uzun" id="hikaye-5" data-sahne>
       <div class="adim-kart">
-        <p class="adim-no">4 · Sonuç</p>
-        <h2>Her sınıfın programı hazır</h2>
-        <p>Hiçbir öğretmen aynı saatte iki yerde değil. Aynı dersin saatleri haftaya dengeli yayılır, öğretmenlerin boş saatleri azaltılır, uzun atölye dersleri bloklar halinde yerleşir.</p>
+        <p class="adim-no">5 · Paylaşılan ilerleme</p>
+        <h2>Biri bulur, hepsi oradan devam eder</h2>
+        <p>Bir çekirdek daha iyi bir çözüm bulduğunda ızgaradan bir dalga geçer; öteki çekirdekler aramayı o çözümden sürdürür. Ceza puanı düşer, alt sınır yükselir; ikisi birbirine yaklaştıkça programın ne kadar iyi olduğunu görürsünüz.</p>
+      </div>
+    </div>
+
+    <!-- 6 · Çözüm -->
+    <div class="adim" id="hikaye-6" data-sahne>
+      <div class="adim-kart">
+        <p class="adim-no">6 · Çözüm</p>
+        <h2>Kilitlendi: kesin kural ihlali yok</h2>
+        <p>Bütün ışıklar onay verir. Her sınıfın programı kendi tepsisinde yükselir: hiçbir öğretmen aynı saatte iki yerde değil, aynı dersin saatleri haftaya dengeli yayılmış, boş saatler azaltılmış.</p>
         <p class="kucuk-not">Öğretmen, sınıf ve derslik programları tek A4 sayfada; çarşaf liste ve Excel çıktısı da hazır.</p>
-        <img class="sade-gorsel" src="assets/img/ekranlar/cizelgeler-800.webp" loading="lazy" width="800" height="446" alt="Çizelgeler ekranı: öğretmen programı">
-      </div>
-    </div>
-
-    <!-- 5 · Neden? -->
-    <div class="adim" id="hikaye-5">
-      <div class="adim-kart">
-        <p class="adim-no">5 · Açıklama</p>
-        <h2>Karşılanamayan isteğin gerekçesi</h2>
-        <p>Bir istek karşılanamazsa BİLMAT bunu saklamaz. “Neden?” düğmesi, isteğin hangi kesin kurallarla birlikte sağlanamadığını açıkça yazar; öğretmene açıklamayla dönersiniz.</p>
-        <a href="#ekranlar" class="metin-bag">Ekranlara göz atın <span aria-hidden="true">→</span></a>
-        <img class="sade-gorsel" src="assets/img/ekranlar/neden.webp" loading="lazy" width="1584" height="961" alt="Öğretmen istek raporu ve Neden açıklamaları">
+        <img class="sade-gorsel" src="assets/img/ekranlar/a4.webp" loading="lazy" width="709" height="949" alt="Tek A4 sayfaya sığdırılmış öğretmen programı">
       </div>
     </div>
   </div>
 </section>
 
 <!-- ============ ÖZELLİKLER ============ -->
-<section id="ozellikler" class="bolum">
+<section id="ozellikler" class="bolum icerik-bolum" data-sahne>
   <div class="kap">
     <div class="bolum-bas" data-goster>
       <p class="ust-yazi">Neden BİLMAT?</p>
@@ -222,7 +228,7 @@
 </section>
 
 <!-- ============ EKRANLAR ============ -->
-<section id="ekranlar" class="bolum">
+<section id="ekranlar" class="bolum icerik-bolum" data-sahne>
   <div class="kap">
     <div class="bolum-bas" data-goster>
       <p class="ust-yazi">Programdan ekranlar</p>
@@ -300,7 +306,7 @@
 </section>
 
 <!-- ============ VİDEOLAR ============ -->
-<section id="videolar" class="bolum">
+<section id="videolar" class="bolum icerik-bolum" data-sahne>
   <div class="kap">
     <div class="vitrin" data-goster>
       <div class="vitrin-metin">
@@ -366,7 +372,7 @@
 </section>
 
 <!-- ============ DENEME VE KURULUM ============ -->
-<section id="kurulum" class="bolum">
+<section id="kurulum" class="bolum icerik-bolum" data-sahne>
   <div class="kap">
     <div class="bolum-bas" data-goster>
       <p class="ust-yazi">Deneme sürümü ve kurulum</p>
@@ -438,7 +444,7 @@
 </section>
 
 <!-- ============ SSS ============ -->
-<section id="sss" class="bolum">
+<section id="sss" class="bolum icerik-bolum" data-sahne>
   <div class="kap dar">
     <div class="bolum-bas" data-goster>
       <p class="ust-yazi">Sıkça sorulan sorular</p>
@@ -456,7 +462,7 @@
 </section>
 
 <!-- ============ KAPANIŞ ============ -->
-<section id="iletisim" class="bolum">
+<section id="iletisim" class="bolum icerik-bolum" data-sahne>
   <div class="kap">
     <div class="kapanis" data-goster>
       <div class="kapanis-izgara" aria-hidden="true"></div>
@@ -507,6 +513,6 @@
 <div id="bildirim" class="opacity-0 translate-y-4" role="status" aria-live="polite"></div>
 
 <script src="assets/js/main.js" defer></script>
-<script type="module" src="assets/js/3d/deneyim.js?v=e976d6244d"></script>
+<script type="module" src="assets/js/3d/deneyim.js?v=ac61756819"></script>
 </body>
 </html>
