@@ -369,7 +369,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       g.fillRect(3, 15.6, 20, 1.6); g.fillRect(3, 11.5, 1.6, 5.7); g.fillRect(21.4, 11.5, 1.6, 5.7)
     }),
     hucre((g) => { g.font = '900 19px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 13, 9.8) }), // SSS
-    hucre((g) => { g.font = '900 13px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BM', 13, 8.6) }) // İletişim: kapanış
+    hucre((g) => { g.font = '900 13px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BM', 13, 9.4) }) // İletişim: kapanış
   ]
   const sira = Array.from({ length: N }, (_, i) => i)
   for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [sira[i], sira[j]] = [sira[j], sira[i]] }
@@ -381,30 +381,12 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
     const x = (cx - SW / 2 + 0.5) * PX * sc, y = (SH / 2 - cy - 0.5) * PY * sc
     const z = Math.sin(zaman * 1.8 + cx * 0.45 + cy * 0.3) * 0.07
     const a = Math.sin(zaman * 0.3 + sI) * 0.28, ca = Math.cos(a), sa = Math.sin(a)
-    out.set(x * ca + z * sa, SEKIL_Y + y + (sI === SEKILLER.length - 1 ? 2 * sc : 0), -x * sa + z * ca + SEKIL_Z)
+    out.set(x * ca + z * sa, SEKIL_Y + y, -x * sa + z * ca + SEKIL_Z)
     return true
   }
   const parkPoz = (m, out) => yuva(m.r, m.yeniC, out)
   let sekilOdak = 0
 
-  /* ---------- Kapanış: BM'nin altında küçük parçalarla isim ---------- */
-  const F = {
-    N: ['1001', '1101', '1011', '1001', '1001'], E: ['111', '100', '110', '100', '111'], V: ['101', '101', '101', '101', '010'],
-    Z: ['111', '001', '010', '100', '111'], A: ['010', '101', '111', '101', '101'], T: ['111', '010', '010', '010', '010'],
-    K: ['1001', '1010', '1100', '1010', '1001'], O: ['010', '101', '101', '101', '010'], P: ['110', '101', '110', '100', '100'], R: ['110', '101', '110', '101', '101']
-  }
-  const isimNokta = []
-  ;['NEVZAT', 'KOPARAN'].forEach((kelime, satirNo) => {
-    const gen = [...kelime].reduce((t, h) => t + F[h][0].length + 1, -1)
-    let x = -gen / 2
-    for (const h of kelime) { F[h].forEach((sat, ry) => [...sat].forEach((b, rx) => { if (b === '1') isimNokta.push(new Vector3(x + rx + 0.5, -(satirNo * 6.5 + ry), 0)) })); x += F[h][0].length + 1 }
-  })
-  const isimMat = new MeshBasicMaterial({ toneMapped: false })
-  const isim = new InstancedMesh(new BoxGeometry(0.19, 0.19, 0.19), isimMat, isimNokta.length)
-  isimNokta.forEach((n, i) => isim.setColorAt(i, renk.setHSL(0.5 + (n.x + 15) / 30 * 0.32, 1, 0.62)))
-  isim.instanceColor.needsUpdate = true; isim.instanceMatrix.setUsage(DynamicDrawUsage); isim.frustumCulled = false; sahne.add(isim)
-  const isimDag = isimNokta.map(() => new Vector3((rnd() - 0.5) * 30, SEKIL_Y + (rnd() - 0.5) * 18, SEKIL_Z + (rnd() - 0.5) * 16))
-  const isimFaz = isimNokta.map(() => rnd())
 
   /* ---------- Neon şeritler ve ışık hüzmeleri ---------- */
   const neonMat = new MeshBasicMaterial({ toneMapped: false })
@@ -484,8 +466,6 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
       kh.set(karis(son.h[0], 0, g), karis(son.h[1], SEKIL_Y - (K ? 1.2 : 2.6), g), karis(son.h[2], SEKIL_Z, g))
     }
     sekilOdak = yumusak(DURAK.length - 1, DURAK.length - 0.05, T)
-    const kapanis = yumusak(12.4, 12.95, T) // kapanışta isim de sığsın: biraz geri çekil
-    kh.y += kapanis * (K ? 0.7 : -0.3); kp.z += kapanis * (K ? 6 : 6.5)
     const uzak = karis(en < 0.75 ? 1.55 : en < 1.2 ? 1.2 : 1, 1, yumusak(DURAK.length - 1, DURAK.length - 0.05, T))
     kp.sub(kh).multiplyScalar(uzak).add(kh)
     kp.x += Math.sin(zaman * 0.21) * 0.18 + fare.x * 0.8
@@ -708,20 +688,6 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
 
     toz.rotation.y = zaman * 0.01
 
-    // İsim (yalnız kapanışta)
-    const eIsim = T > 12.4 ? 1 : 0
-    const scI = K ? 0.66 : 1
-    for (let j = 0; j < isimNokta.length; j++) {
-      const n = isimNokta[j], e = yumusak(12.5 + isimFaz[j] * 0.25, 12.8 + isimFaz[j] * 0.25, T)
-      if (!eIsim || e <= 0) { o.position.set(0, -99, 0); o.scale.setScalar(0.001) }
-      else {
-        v.set(n.x * 0.24 * scI, SEKIL_Y - 1.4 * scI + n.y * 0.24 * scI, SEKIL_Z + 0.3)
-        o.position.copy(isimDag[j]).lerp(v, e); o.position.y += Math.sin(zaman * 3 + j) * 0.02
-        o.scale.setScalar(0.6 + 0.4 * e + Math.sin(zaman * 5 + isimFaz[j] * 20) * 0.08)
-      }
-      o.quaternion.copy(birim); o.updateMatrix(); isim.setMatrixAt(j, o.matrix)
-    }
-    isim.instanceMatrix.needsUpdate = true
 
     // Neon şerit ve ışık hüzmeleri
     neonMat.color.setHSL((0.55 + Math.sin(zaman * 0.45) * 0.2 + 1) % 1, 1, 0.55).multiplyScalar(1.4)
