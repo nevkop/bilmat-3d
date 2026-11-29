@@ -26,7 +26,7 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/css/deneyim.css?v=703bd7ee8c">
-  <link rel="stylesheet" href="assets/css/dene.css?v=0aed223323">
+  <link rel="stylesheet" href="assets/css/dene.css?v=eccd7b3729">
 </head>
 <body class="dene-sayfa">
 <div class="dene-sahne" aria-hidden="true"><canvas id="dene-tuval"></canvas></div>
@@ -44,6 +44,10 @@
       <a href="dene.html" aria-current="page" class="etkin">Dene</a>
     </nav>
     <div class="ust-sag">
+      <button type="button" class="sade-dugme bastan-dugme" data-bastan-ust title="Öğreticiyi baştan başlat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M20 12a8 8 0 0 1-14.9 4M4.6 9A8 8 0 0 1 20 12"/></svg>
+        <span>Baştan</span>
+      </button>
       <button type="button" class="sade-dugme ses-dugme" data-ses aria-pressed="true" title="Sesleri aç / kapat">
         <svg viewBox="0 0 24 24" aria-hidden="true" data-ses-acik><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
         <svg viewBox="0 0 24 24" aria-hidden="true" data-ses-kapali hidden><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>
@@ -73,6 +77,6 @@
   <div class="dene-uyari" data-uyari role="status" aria-live="assertive"></div>
 </main>
 
-<script type="module" src="assets/js/3d/dene.js?v=551cc84053"></script>
+<script type="module" src="assets/js/3d/dene.js?v=0ec412ba78"></script>
 </body>
 </html>

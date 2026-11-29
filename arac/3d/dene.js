@@ -90,7 +90,7 @@ const ADIMLAR = [
   },
   {
     tur: 'bosgun', ogr: 4,
-    soz: 'Mümkünse Salı günüm boş olsun, o gün annemi hastaneye götürüyorum.',
+    soz: 'Mümkünse Salı günüm boş olsun, o gün bazı özel işlerim oluyor.',
     gorev: [
       { id: 'onem', yazi: 'Önemi <b>Düşük</b> yapın (1. öncelik değil)' },
       { id: 'gun', yazi: 'Boş gün tercihinde <b>Salı</b>\'yı seçin' }
@@ -136,18 +136,23 @@ const ses = (() => {
   try { acik = localStorage.getItem('bilmat-ses') !== '0' } catch (e) { /* özel gezinme */ }
   const hazirla = () => {
     if (!acik) return null
+    try { return hazirla_() } catch (e) { return null }
+  }
+  const hazirla_ = () => {
     if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC() }
     if (ctx.state === 'suspended') ctx.resume()
     return ctx
   }
-  function ton(f, sure, { tip = 'sine', ses: s = 0.12, gec = 0, kay = 0, atak = 0.004 } = {}) {
+  function ton(f, sure, ayar = {}) { try { tonCal(f, sure, ayar) } catch (e) { /* ses yoksa sessiz devam */ } }
+  function tonCal(f, sure, { tip = 'sine', ses: s = 0.12, gec = 0, kay = 0, atak = 0.004 } = {}) {
     const c = hazirla(); if (!c) return
     const t = c.currentTime + gec, o = c.createOscillator(), g = c.createGain()
     o.type = tip; o.frequency.setValueAtTime(f, t); if (kay) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + kay), t + sure)
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(s, t + atak); g.gain.exponentialRampToValueAtTime(0.0001, t + sure)
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + sure + 0.02)
   }
-  function gurultu(sure, { frek = 2200, q = 1.2, ses: s = 0.12, gec = 0, tip = 'bandpass', kay = 0 } = {}) {
+  function gurultu(sure, ayar = {}) { try { gurultuCal(sure, ayar) } catch (e) { /* */ } }
+  function gurultuCal(sure, { frek = 2200, q = 1.2, ses: s = 0.12, gec = 0, tip = 'bandpass', kay = 0 } = {}) {
     const c = hazirla(); if (!c) return
     const t = c.currentTime + gec, n = Math.floor(c.sampleRate * sure), b = c.createBuffer(1, n, c.sampleRate), v = b.getChannelData(0)
     for (let i = 0; i < n; i++) v[i] = (Math.random() * 2 - 1) * (1 - i / n)
@@ -197,7 +202,7 @@ function duzTahta(kap, olay) {
   return {
     hucre(k, durum) { const b = hucreEl.get(k); if (!b) return; b.dataset.durum = durum ? durum.firca : ''; b.textContent = durum ? FIRCA[durum.firca].simge : '' },
     hata(ks) { ks.forEach((k) => { const b = hucreEl.get(k); if (b) { b.classList.remove('titre'); void b.offsetWidth; b.classList.add('titre') } }) },
-    ogretmen() {}, kutla() {}, vurgula() {}, tara() {},
+    ogretmen() {}, kutla() {}, vurgula() {}, tara() {}, ipucu() {},
     temizle() { zaman.forEach(clearTimeout); zaman = []; hucreEl.forEach((b) => { b.dataset.durum = ''; b.textContent = '' }) },
     okul() {},
     moduller(durumu, cozum) { zaman.forEach(clearTimeout); zaman = []; yaz(durumu === 'yerinde' ? cozum : []) },
@@ -337,16 +342,18 @@ function istekBasi(a) {
 }
 const istekSonu = (a) => `<details class="bilgi"><summary>Neden böyle?</summary><p>${a.bilgi}</p></details>
       <p class="tamam-not" data-tamam hidden>✓ ${a.tamam}</p>`
-const hudHtml = () => `<div class="dene-hud">
-        <p class="hud-baslik"><span class="hud-nokta"></span>CP-SAT çözücüsü</p>
-        <dl>
-          <div><dt>Yerleşen ders</dt><dd><b data-h-yer>${durum.dagitildi ? 40 : 0}</b> / 40</dd></div>
-          <div><dt>Ceza puanı</dt><dd><b class="pembe" data-h-ceza>${durum.dagitildi ? 0 : 120}</b></dd></div>
-          <div><dt>Kesin kural ihlali</dt><dd><b class="yesil">0</b></dd></div>
-          <div><dt>Şube çakışması</dt><dd><b class="yesil">0</b></dd></div>
+const CEK_RENK = ['#22D3EE', '#A78BFA', '#34D399', '#F472B6', '#60A5FA', '#C084FC', '#2DD4BF', '#E879F9']
+const hudHtml = () => `<div class="dene-hud pro">
+        <div class="hud-ust"><span class="hud-nokta"></span><b>CP-SAT</b> · 8 çekirdek paralel <span class="hud-sure" data-h-sure>${durum.dagitildi ? '4,9 sn' : '0,0 sn'}</span></div>
+        <div class="cekirdekler">${CEK_RENK.map((r, c) => `<div class="cek"><span>Ç${c + 1}</span><i><b data-cek="${c}" style="--r:${r};width:${durum.dagitildi ? 100 : 0}%"></b></i><em data-cek-n="${c}">${durum.dagitildi ? '✓' : '0'}</em></div>`).join('')}</div>
+        <dl class="hud-sayilar">
+          <div><dt>Yerleşen ders</dt><dd><b data-h-yer>${durum.dagitildi ? 40 : 0}</b><small>/40</small></dd></div>
+          <div><dt>Ceza puanı</dt><dd><b class="pembe" data-h-ceza>${durum.dagitildi ? 0 : '—'}</b></dd></div>
+          <div><dt>Elenen olasılık</dt><dd><b class="camgobegi" data-h-elenen>${durum.dagitildi ? '2,4 milyon' : '0'}</b></dd></div>
+          <div><dt>Optimallik boşluğu</dt><dd><b class="yesil" data-h-bosluk>${durum.dagitildi ? '%0' : '—'}</b></dd></div>
         </dl>
-        <div class="hud-cubuk"><span data-h-cubuk style="width:${durum.dagitildi ? 100 : 0}%"></span></div>
-        <p class="hud-kayit" data-h-kayit>${durum.dagitildi ? 'En iyi program bulundu · ceza 0' : 'Hazır. Dağıt düğmesine basın.'}</p>
+        <canvas class="hud-grafik" width="560" height="120" data-h-grafik></canvas>
+        <ol class="hud-log" data-h-log>${durum.dagitildi ? '<li class="ok">En iyi olduğu kanıtlandı · boşluk %0 · 4,9 sn</li>' : '<li>Hazır. DAĞIT\'a basın.</li>'}</ol>
       </div>`
 
 function panelCiz() {
@@ -405,7 +412,7 @@ function panelCiz() {
     panelIc.innerHTML = `
       <p class="adim-no">Dağıtım</p>
       <h2>Her şey hazır. Dağıtın.</h2>
-      <p>40 ders saati raflardan kalkar; çözücü bütün kuralları birlikte tartar ve her dersi yerine oturtur. Kesin kurala uymayan aday anında geri atılır.</p>
+      <p class="dagit-aciklama"><b>Deneme-yanılma yok.</b> CP-SAT bütün kuralları aynı anda matematiksel olarak tartar ve olmayacak olasılıkları baştan eler. Bilgisayarın <b>8 çekirdeği aynı anda</b> arar; biri daha iyi bir çözüm bulunca ötekiler oradan devam eder.</p>
       <button type="button" class="dugme dugme-ana dugme-buyuk" data-dagit ${durum.dagitildi ? 'disabled' : ''}>${durum.dagitildi ? '✓ Dağıtıldı' : 'DAĞIT'}</button>
       ${hudHtml()}`
   } else if (a.tur === 'sonuc') {
@@ -414,7 +421,8 @@ function panelCiz() {
       <h2>Mükemmel bir program</h2>
       <div class="ozet-cipler"><span><b>5/5</b> istek</span><span><b>0</b> pencere</span><span><b>0</b> kesin ihlal</span><span><b>0</b> çakışma</span></div>
       <ul class="sonuc-liste">${OGRETMENLER.map((o, i) => `<li data-vurgu="${i}" tabindex="0">${avatar(o)}<span><b>${o.ad}</b><small>${SONUC[i]}</small></span><span class="tik"></span></li>`).join('')}</ul>
-      <p class="kucuk-not">Bir öğretmene dokunun: tahtada yalnız onun dersleri parlar.</p>`
+      <p class="kucuk-not">Bir öğretmene dokunun: tahtada yalnız onun dersleri parlar.</p>
+      <div class="uyari-kutu"><b>Gerçek okulda her istek karşılanmayabilir.</b> İstekler birbirine ya da okulun düzenine çarpıyorsa BİLMAT tahmin yürütmez: karşılanamayan isteği ve nedenini (hangi kurallarla çakıştığını) Türkçe gösterir. İsterseniz o isteğin önem derecesini yükseltir ya da isteği zorlayıp hangi derslerin yer değiştireceğini önce / sonra olarak görürsünüz; karar yine sizindir.</div>`
   } else if (a.tur === 'nobet') {
     panelIc.innerHTML = `
       <p class="adim-no">Nöbet</p>
@@ -434,7 +442,7 @@ function panelCiz() {
   } else if (a.tur === 'son') {
     panelIc.innerHTML = `
       <p class="adim-no">Bitti</p>
-      <h1>Bu 40 dersti.<br><span class="parlak">Bir meslek lisesinde 983 saat var.</span></h1>
+      <h1>Bu 40 dersti.<br><span class="parlak">Bir meslek lisesinde haftada 1000 saatin üzerinde ders var.</span></h1>
       <p>Onlarca öğretmen, yüzlerce istek, atölyeler, blok dersler… BİLMAT orada da aynı işi yapar: siz istekleri fırçayla işlersiniz, gerisini CP-SAT çözücüsü kurar. Beğenmediğiniz yeri kilitleyip yeniden dağıtırsınız.</p>
       <div class="son-dugmeler">
         <a class="dugme dugme-ana" href="index.html#indir">30 gün ücretsiz dene</a>
@@ -470,12 +478,38 @@ function guncelle(ilk) {
     if (not) { const once = not.hidden; not.hidden = !tamam; if (once && tamam && !ilk) sonra(120, () => not.scrollIntoView({ block: 'nearest', behavior: 'smooth' })) }
   }
   devamD.classList.toggle('dugme-nabiz', tamam && a.tur !== 'giris')
+  ipucuAyarla(tamam)
+}
+let sonIpucu = null
+function ipucuAyarla(tamam) {
+  const a = A()
+  document.querySelectorAll('.ipucu-cerceve').forEach((e) => e.classList.remove('ipucu-cerceve'))
+  let hedef = null, hucre = []
+  const sec = (x) => panelIc.querySelector(x)
+  if (tamam) hedef = a.tur === 'son' ? null : devamD
+  else if (a.tur === 'boya') {
+    const h = a.hedef, g = gorevDurumu()
+    if (durum.firca !== h.firca && !g.boya) hedef = sec(`[data-firca="${h.firca}"]`)
+    else if (h.onem && durum.onem !== h.onem && !g.boya) hedef = sec(`[data-onem="${h.onem}"]`)
+    else if (!g.boya) { hucre = h.hucreler.filter((k) => !boyaHarita().has(k)); if (a.ogr === 0) hedef = sec('[data-kalip="1"]') }
+    else if (a.ekstra && !durum.ekstra[a.ogr].muaf) hedef = sec('.ekstra')
+  } else if (a.tur === 'kural') hedef = sec(durum.kural.gun !== 3 ? '[data-kgun="3"]' : '[data-konem="orta"]')
+  else if (a.tur === 'bosgun') { if (durum.bosgun.onem !== 'dusuk') hedef = sec('[data-bonem="dusuk"]'); else { hedef = sec('[data-bgun="1"]'); hucre = SALI } }
+  else if (a.tur === 'kontrol') hedef = durum.kontrol ? null : sec('[data-kontrol]')
+  else if (a.tur === 'dagit') hedef = durum.dagitiliyor ? null : sec('[data-dagit]')
+  else if (a.tur === 'nobet') hedef = durum.nobet ? null : sec('[data-nobet]')
+  if (hedef) {
+    hedef.classList.add('ipucu-cerceve')
+    if (hedef !== sonIpucu && panelIc.contains(hedef)) { const r = hedef.getBoundingClientRect(), pr = panelIc.getBoundingClientRect(); if (r.bottom > pr.bottom || r.top < pr.top) hedef.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
+  }
+  sonIpucu = hedef
+  tahta.ipucu(hucre)
 }
 
 /* ---------------- Ön kontrol, dağıtım, sonuç, nöbet ---------------- */
 function kontrolCalistir() {
   if (durum.kontrol) return
-  durum.kontrol = 0.5; tahta.tara(); ses.tarama()
+  durum.kontrol = 0.5; tahta.tara(); ses.tarama(); ipucuAyarla(false)
   const b = panelIc.querySelector('[data-kontrol]'); if (b) { b.disabled = true; b.textContent = 'Denetleniyor…' }
   KONTROL.forEach((_, i) => sonra(500 + i * 420, () => {
     durum.kontrol = i + 1
@@ -488,24 +522,68 @@ function dagitCalistir() {
   if (durum.dagitildi || durum.dagitiliyor) return
   durum.dagitiliyor = true
   const b = panelIc.querySelector('[data-dagit]'); if (b) { b.disabled = true; b.textContent = 'Dağıtılıyor…' }
-  const yer = $('[data-h-yer]', panelIc), ceza = $('[data-h-ceza]', panelIc), cubuk = $('[data-h-cubuk]', panelIc), kayit = $('[data-h-kayit]', panelIc)
+  ipucuAyarla(false)
+  const q = (x) => panelIc.querySelector(x)
+  const yer = q('[data-h-yer]'), ceza = q('[data-h-ceza]'), elenen = q('[data-h-elenen]'), bosluk = q('[data-h-bosluk]'), sure = q('[data-h-sure]'), log = q('[data-h-log]'), graf = q('[data-h-grafik]')
+  const cekB = [...panelIc.querySelectorAll('[data-cek]')], cekN = [...panelIc.querySelectorAll('[data-cek-n]')]
+  const bas = performance.now(), cezaNokta = [], cekSay = CEK_RENK.map(() => 0)
+  let sonCeza = null, bitti = false
+  const satir = (metin, sinif = '') => { if (!log) return; const li = document.createElement('li'); li.className = sinif; li.textContent = `[${((performance.now() - bas) / 1000).toFixed(2)} sn] ${metin}`; log.prepend(li); while (log.children.length > 5) log.lastChild.remove() }
+  if (log) log.innerHTML = ''
   kok.classList.add('hud-canli')
   ses.kalkis()
-  if (kayit) kayit.textContent = 'Arama başladı: 8 çekirdek aynı anda deniyor…'
+  satir('Model kuruldu · 40 ders, 5 öğretmen, 4 şube, 312 kısıt')
+  sonra(450, () => satir('Ön çözüm: kısıtlar yayıldı · olmayacak 1,2 milyon olasılık elendi'))
+  sonra(900, () => satir('8 çekirdek aramaya başladı (her biri farklı stratejiyle)'))
+  const IYI = [[64, '%100', 'Ç4 ilk geçerli çözümü buldu · ceza 64 · ötekilere paylaşıldı'], [21, '%33', 'Ç7 daha iyi çözüm · ceza 21 · çekirdekler buradan devam ediyor'], [6, '%12', 'Ç1 daha iyi çözüm · ceza 6 · pencereler kapandı'], [0, '%0', 'Ç5 en iyi çözüm · ceza 0 · alt sınıra ulaşıldı']]
+  const cizGrafik = (t) => {
+    if (!graf) return
+    const g = graf.getContext('2d'), W = graf.width, H = graf.height, T = 5.2
+    g.clearRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(148,163,184,.15)'; g.lineWidth = 1
+    for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(0, k * H / 4); g.lineTo(W, k * H / 4); g.stroke() }
+    const y = (v) => 10 + (1 - v / 70) * (H - 20), x = (s_) => Math.min(1, s_ / T) * (W - 4)
+    g.setLineDash([5, 5]); g.strokeStyle = 'rgba(52,211,153,.8)'; g.beginPath(); g.moveTo(0, y(0)); g.lineTo(x(t), y(0)); g.stroke(); g.setLineDash([])
+    if (!cezaNokta.length) return
+    g.strokeStyle = '#F472B6'; g.lineWidth = 2.5; g.shadowColor = '#F472B6'; g.shadowBlur = 8; g.beginPath()
+    cezaNokta.forEach(([s_, v], k) => { if (!k) g.moveTo(x(s_), y(v)); else { g.lineTo(x(s_), y(cezaNokta[k - 1][1])); g.lineTo(x(s_), y(v)) } })
+    g.lineTo(x(t), y(cezaNokta[cezaNokta.length - 1][1])); g.stroke(); g.shadowBlur = 0
+    cezaNokta.forEach(([s_, v]) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(x(s_), y(v), 3, 0, 7); g.fill() })
+  }
+  const dongu = () => {
+    if (A().tur !== 'dagit' || !durum.dagitiliyor) return
+    const t = (performance.now() - bas) / 1000
+    if (sure) sure.textContent = t.toFixed(1).replace('.', ',') + ' sn'
+    if (elenen) { const v = Math.min(2.4, t * t * 0.18 + t * 0.12); elenen.textContent = v < 1 ? Math.round(v * 1000) + ' bin' : v.toFixed(1).replace('.', ',') + ' milyon' }
+    cekB.forEach((e, c) => { const a = t < 0.8 ? 0 : 35 + 60 * Math.abs(Math.sin(t * (2.3 + c * 0.37) + c)); e.style.width = a.toFixed(0) + '%' })
+    cekN.forEach((e, c) => { cekSay[c] += t < 0.8 ? 0 : 40 + c * 9 + Math.random() * 60; e.textContent = cekSay[c] < 1000 ? Math.round(cekSay[c]) : (cekSay[c] / 1000).toFixed(1).replace('.', ',') + 'b' })
+    cizGrafik(t)
+    requestAnimationFrame(dongu)
+  }
+  requestAnimationFrame(dongu)
   tahta.dagit(COZUM, {
-    red() { ses.kivilcim(); if (kayit) kayit.textContent = 'Aday geri atıldı: Mehmet Hoca Perşembe 5. saat KAPALI (Kesin).' },
+    red() { ses.kivilcim(); satir('Ç2: aday reddedildi · Mehmet Hoca Per 5. saat KAPALI (Kesin)', 'red') },
+    iyi(j) {
+      const [v, bo, metin] = IYI[j]; const t = (performance.now() - bas) / 1000
+      cezaNokta.push([t, v]); sonCeza = v
+      if (ceza) { ceza.textContent = v; ceza.classList.remove('vur'); void ceza.offsetWidth; ceza.classList.add('vur') }
+      if (bosluk) bosluk.textContent = bo
+      satir(metin, 'iyi'); ses.tik(); ses.firca(3)
+    },
     yerlesti(n) {
       ses.sak(n)
       if (yer) yer.textContent = n
-      if (ceza) ceza.textContent = Math.round(120 * Math.pow(1 - n / COZUM.length, 1.5))
-      if (cubuk) cubuk.style.width = (n / COZUM.length * 100) + '%'
-      if (kayit && n === 12) kayit.textContent = 'Daha iyi çözüm bulundu · pencereler kapanıyor…'
-      if (kayit && n === 28) kayit.textContent = 'Tercihler yerleşiyor: Elif Hoca Cuma, Can Hoca 3 gün…'
     },
     bitti() {
+      if (bitti) return; bitti = true
       durum.dagitiliyor = false; durum.dagitildi = true; kok.classList.remove('hud-canli')
       ses.final()
-      if (kayit) kayit.textContent = 'En iyi program bulundu · ceza 0 · bütün istekler karşılandı.'
+      const t = (performance.now() - bas) / 1000
+      if (sure) sure.textContent = t.toFixed(1).replace('.', ',') + ' sn'
+      if (ceza) ceza.textContent = 0; if (bosluk) bosluk.textContent = '%0'; if (elenen) elenen.textContent = '2,4 milyon'
+      cekB.forEach((e) => { e.style.width = '100%' }); cekN.forEach((e) => { e.textContent = '✓' })
+      cizGrafik(t)
+      satir('En iyi olduğu kanıtlandı · boşluk %0 · bütün istekler karşılandı', 'ok')
       if (b) b.textContent = '✓ Dağıtıldı'
       guncelle()
     }
@@ -520,6 +598,7 @@ function sonucGezin() {
 }
 function nobetCalistir() {
   if (durum.nobet) return
+  durum.nobet = 0.5; ipucuAyarla(false)
   const b = panelIc.querySelector('[data-nobet]'); if (b) { b.disabled = true; b.textContent = 'Öneriliyor…' }
   const sira = []
   NOBET.forEach((g, d) => g.forEach((o, yi) => sira.push({ n: d * 2 + yi, o })))
@@ -564,6 +643,9 @@ panelIc.addEventListener('change', (e) => {
 const KILITLER = () => [...durum.boyalar[1]].filter(([, v]) => v.firca === 'kapali').map(([k]) => k)
 function adimaGit(i) {
   zamanlariSil()
+  if (durum.nobet && durum.nobet < 10) durum.nobet = 0
+  if (durum.kontrol && durum.kontrol < KONTROL.length) durum.kontrol = 0
+  if (durum.dagitiliyor) { durum.dagitiliyor = false; durum.dagitildi = false; kok.classList.remove('hud-canli') }
   durum.adim = Math.max(0, Math.min(ADIMLAR.length - 1, i))
   const a = A()
   if (istekModu(a)) {
@@ -593,8 +675,9 @@ function bastan() {
   durum.bitti.clear()
   adimaGit(0)
 }
-devamD.addEventListener('click', () => { ses.uyandir(); if (durum.dagitiliyor) return; adimaGit(durum.adim + 1) })
-geriD.addEventListener('click', () => { ses.tik(); if (durum.dagitiliyor) return; if (durum.adim > 0) adimaGit(durum.adim - 1) })
+devamD.addEventListener('click', () => { ses.uyandir(); adimaGit(durum.adim + 1) })
+geriD.addEventListener('click', () => { ses.tik(); if (durum.adim > 0) adimaGit(durum.adim - 1) })
+const bastanUst = $('[data-bastan-ust]'); if (bastanUst) bastanUst.addEventListener('click', () => { ses.uyandir(); ses.gecis(); bastan() })
 gosterD.addEventListener('click', () => {
   // Doğru adımları kullanıcının yerine yap
   const a = A(); ses.uyandir()

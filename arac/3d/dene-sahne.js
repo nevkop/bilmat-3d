@@ -7,7 +7,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Fog, DirectionalLight, PMREMGenerator, InstancedMesh, Mesh,
   MeshStandardMaterial, MeshBasicMaterial, BoxGeometry, PlaneGeometry, TorusGeometry, CanvasTexture,
   Object3D, Vector2, Vector3, Color, Raycaster, ACESFilmicToneMapping, SRGBColorSpace, DynamicDrawUsage, RepeatWrapping,
-  BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, AdditiveBlending
+  BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, AdditiveBlending, CylinderGeometry, RingGeometry, SphereGeometry
 } from 'three'
 import { RoundedBoxGeometry } from '../vendor/three/addons/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js'
@@ -168,7 +168,28 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
   }
   const P1 = new Vector3(), P2 = new Vector3(), RED = new Vector3(kolX(3) + seritX(1), 0.62, satZ(4))
   const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
-  const KALK = 750, IN_BAS = 1700, ARA = 92, UCUS = 430
+  const KALK = 750, IN_BAS = 1900, ARA = 560, UCUS = 400, CEK = 8
+  const inZaman = (m) => IN_BAS + (m.k % 5) * ARA + Math.floor(m.k / 5) * 55
+  const DAGIT_SON = IN_BAS + 4 * ARA + 7 * 55 + UCUS + 300
+  const IYI = [2350, 3150, 3950, 4650] // "daha iyi çözüm" dalgaları
+
+  /* ---------- 8 çekirdek: kafa + ışın + iz; dalga halkası ---------- */
+  const CEK_R = ['#22D3EE', '#A78BFA', '#34D399', '#F472B6', '#60A5FA', '#C084FC', '#2DD4BF', '#E879F9'].map((h) => new Color(h))
+  const izDoku = new CanvasTexture(tuvalYap(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64) }))
+  const isinGeo = new CylinderGeometry(0.025, 0.36, 1, 20, 1, true).translate(0, -0.5, 0)
+  const halkaGeo = new TorusGeometry(0.2, 0.035, 8, 28), cekGeo = new SphereGeometry(0.08, 12, 8), izGeo = new PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2)
+  const kafalar = CEK_R.map((r, c) => {
+    const ek = { transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false }
+    const halka = new Mesh(halkaGeo, new MeshBasicMaterial({ color: r.clone().multiplyScalar(1.6), toneMapped: false }))
+    const cekirdek = new Mesh(cekGeo, new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
+    const isin = new Mesh(isinGeo, new MeshBasicMaterial({ color: r, opacity: 0, side: 2, ...ek }))
+    const iz = new Mesh(izGeo, new MeshBasicMaterial({ color: r, map: izDoku, opacity: 0, ...ek }))
+    ;[halka, cekirdek, isin, iz].forEach((m_) => { m_.visible = false; sahne.add(m_) })
+    return { halka, cekirdek, isin, iz, poz: new Vector3(kolX(c % 5) , 6, satZ(3)) }
+  })
+  const dalga = new Mesh(new RingGeometry(0.92, 1, 72).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }))
+  dalga.position.set(-0.2, 0.16, GIRDAP_Z); sahne.add(dalga)
+  let iyiSay = 0
 
   /* ---------- Kıvılcım ---------- */
   const KN = 70, kivPoz = new Float32Array(KN * 3).fill(-99), kivYon = Array.from({ length: KN }, () => new Vector3(Math.random() * 2 - 1, Math.random() * 1.4 + 0.2, Math.random() * 2 - 1).normalize().multiplyScalar(0.6 + Math.random() * 1.6))
@@ -213,7 +234,7 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
 
   /* ---------- Dokunma / fare ---------- */
   const ray = new Raycaster(), fp = new Vector2()
-  let suruk = false, sonK = -1, uzerK = -1, uzerBas = null
+  let suruk = false, sonK = -1, uzerK = -1, uzerBas = null, ipucuSet = new Set()
   const sonXY = new Vector2()
   function vur(e) {
     const r = tuval.getBoundingClientRect()
@@ -229,11 +250,12 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
     const h_ = vur(e); if (!h_) return
     e.preventDefault()
     if (h_.tur === 'hucre') {
-      suruk = true; sonK = h_.i; sonXY.set(e.clientX, e.clientY); tuval.setPointerCapture(e.pointerId)
+      suruk = true; sonK = h_.i; sonXY.set(e.clientX, e.clientY); try { tuval.setPointerCapture(e.pointerId) } catch (er) { /* bazı tarayıcılar */ }
       const c = hucreler[h_.i]; olay('hucre', { d: c.d, p: c.p, ilk: true })
     } else { const u = h_.m.userData; olay(u.tur, u); basBas(h_.m) }
   })
   tuval.addEventListener('pointermove', (e) => {
+    if (suruk && e.pointerType === 'mouse' && !(e.buttons & 1)) { suruk = false; sonK = -1 }
     const h_ = suruk ? null : vur(e)
     if (suruk) {
       // Hızlı sürüklemede hücre atlanmasın: önceki noktadan bu noktaya kadar ara noktaları da yokla
@@ -256,7 +278,8 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
     }
   })
   const birak = () => { suruk = false; sonK = -1 }
-  tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak)
+  tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak); tuval.addEventListener('lostpointercapture', birak)
+  addEventListener('pointerup', birak); addEventListener('pointercancel', birak); addEventListener('blur', birak)
   tuval.addEventListener('pointerleave', () => { if (uzerK !== -1 || uzerBas) { if (uzerBas) uzerBas.material.emissiveIntensity = 0.25; uzerK = -1; uzerBas = null; tuval.style.cursor = ''; iste(250) } })
   function basBas(m) { m.userData.basT = performance.now(); iste(500) }
 
@@ -264,6 +287,11 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
   let calisiyor = false, bitis = 0, onceki = 0
   function iste(ms) { bitis = Math.max(bitis, performance.now() + ms); if (!calisiyor) { calisiyor = true; onceki = 0; requestAnimationFrame(kare) } }
   function kare(simdi) {
+    let devam = false
+    try { devam = kareCiz(simdi) } catch (e) { console.error('BİLMAT sahne', e); devam = true }
+    if (devam) requestAnimationFrame(kare); else calisiyor = false
+  }
+  function kareCiz(simdi) {
     const dt = Math.min(0.05, (simdi - (onceki || simdi)) / 1000); onceki = simdi
     const sn = performance.now()
     let hareket = false
@@ -278,6 +306,7 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       if (tt >= 0 && tt < 1) { x += Math.sin(tt * 55) * 0.09 * (1 - tt); hareket = true }
       if (tk >= 0 && tk < 1) { parla += Math.sin(tk * Math.PI) * 2.2; if (!okulAcik) y += Math.sin(tk * Math.PI) * 0.12; hareket = true } else if (tk < 0) hareket = true
       if (i === uzerK) y += 0.05
+      if (ipucuSet.has(i) && c.durum === 'bos') { parla += 0.55 + Math.sin(sn / 240) * 0.45; hareket = true }
       o.position.set(c.x + x, y, c.z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix()
       karolar.setMatrixAt(i, o.matrix); karolar.setColorAt(i, c.govde)
       o.position.y = y + 0.104; o.updateMatrix(); isiklar.setMatrixAt(i, o.matrix)
@@ -338,9 +367,9 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
         else { // dağıtılıyor
           const ms = t * 1000
           const kalk = Math.min(1, Math.max(0, (ms - m.faz * 500) / KALK))
-          const inBas = IN_BAS + m.k * ARA, u = (ms - inBas) / UCUS
+          const inBas = inZaman(m), u = (ms - inBas) / UCUS
           girdapPoz(m, t, P2)
-          if (u >= 1) { P1.copy(m.hedef); if (!m.yerlesti) { m.yerlesti = true; sonYerlesen++; const ci = hucreK.get(m.d * 10 + m.p); if (ci != null) hucreler[ci].popT = sn; if (dagitCb) dagitCb.yerlesti(sonYerlesen, m) } }
+          if (u >= 1) { P1.copy(m.hedef); if (!m.yerlesti) { m.yerlesti = true; sonYerlesen++; const ci = hucreK.get(m.d * 10 + m.p); if (ci != null) hucreler[ci].kutT = sn - 250; if (dagitCb) dagitCb.yerlesti(sonYerlesen, m) } }
           else if (u > 0) { const e = ease(u); P1.lerpVectors(P2, m.hedef, e); P1.y += Math.sin(e * Math.PI) * 0.8; ry = (1 - e) * (t * 4 + m.k) }
           else {
             P1.lerpVectors(m.raf, P2, ease(kalk)); P1.y += Math.sin(kalk * Math.PI) * 1.2; ry = kalk < 1 ? Math.PI / 2 * (1 - kalk) + kalk * (t * 4 + m.k) : t * 4 + m.k; rx = Math.sin(t * 3 + m.k) * 0.5 * kalk
@@ -361,13 +390,46 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       modGovde.instanceColor.needsUpdate = true; modLed.instanceColor.needsUpdate = true
       if (modKip === 'dagit') {
         hareket = true
-        if (!dagitBitti && sonYerlesen >= modlar.length && (sn - dagitBas) > IN_BAS + modlar.length * ARA + UCUS + 250) {
+        if (!dagitBitti && sonYerlesen >= modlar.length && (sn - dagitBas) > DAGIT_SON) {
           dagitBitti = true; modKip = 'yerinde'
           hucreler.forEach((c, i) => { c.kutT = sn + (c.x + 5) * 70 })
           if (dagitCb) dagitCb.bitti()
-          iste(1800)
+          iste(2200)
         }
       }
+    }
+    // Çekirdek kafaları: inip bölgelerini tarar, sıradaki dersin hedefine ışın tutar
+    {
+      const ms = sn - dagitBas, aktif = ms >= 0 && ms < DAGIT_SON + 1400 && okulAcik
+      const gir = Math.min(1, Math.max(0, (ms - 150) / 700)), cik = 1 - Math.min(1, Math.max(0, (ms - DAGIT_SON - 200) / 900))
+      const g = aktif ? gir * cik : 0
+      const t = ms / 1000
+      kafalar.forEach((k, c) => {
+        const gor = g > 0.01
+        k.halka.visible = k.cekirdek.visible = k.isin.visible = k.iz.visible = gor
+        if (!gor) return
+        hareket = true
+        let tx, tz
+        const sonraki = modlar.slice(c * 5, c * 5 + 5).find((m) => !m.yerlesti)
+        if (ms > IN_BAS - 350 && sonraki) { tx = sonraki.hedef.x; tz = sonraki.hedef.z }
+        else { const bx = kolX(Math.min(4, Math.floor(c * 5 / 8))); tx = bx + Math.sin(t * 3.1 + c * 1.3) * 1.1; tz = GIRDAP_Z + Math.cos(t * 2.2 + c * 0.9) * 3 }
+        const yuk = 2.5 + Math.sin(t * 2 + c) * 0.15 + (1 - g) * 4
+        const kk2 = 1 - Math.exp(-dt * (ms > IN_BAS - 350 ? 11 : 5))
+        k.poz.x = karis(k.poz.x, tx, kk2); k.poz.z = karis(k.poz.z, tz, kk2); k.poz.y = karis(k.poz.y, yuk, kk2)
+        k.halka.position.copy(k.poz); k.halka.rotation.set(Math.PI / 2, 0, t * 5 + c)
+        k.cekirdek.position.copy(k.poz); k.cekirdek.scale.setScalar(0.8 + Math.sin(t * 18 + c) * 0.25)
+        k.isin.position.copy(k.poz); k.isin.scale.y = Math.max(0.05, k.poz.y - 0.12)
+        k.isin.material.opacity = 0.22 * g * (0.75 + Math.sin(t * 23 + c * 2) * 0.25)
+        k.iz.position.set(k.poz.x, 0.13, k.poz.z); k.iz.material.opacity = 0.75 * g
+      })
+      // "Daha iyi çözüm": tahtadan dalga geçer
+      let dg = 0
+      for (let j = 0; j < IYI.length; j++) {
+        const u = (ms - IYI[j]) / 900
+        if (u >= 0 && u < 1 && modKip === 'dagit') { dg = 1; dalga.scale.setScalar(0.4 + u * 9); dalga.material.opacity = (1 - u) * 0.8; dalga.material.color.copy(CEK_R[(j * 3) % 8]) }
+        if (modKip === 'dagit' && ms >= IYI[j] && iyiSay <= j) { iyiSay = j + 1; if (dagitCb && dagitCb.iyi) dagitCb.iyi(j) }
+      }
+      if (!dg) dalga.material.opacity = 0; else hareket = true
     }
     // Kıvılcım
     const kt = (sn - kivT) / 750
@@ -382,7 +444,7 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
     if (Math.abs(kam.uzak - kam.hUzak) > 0.01 || Math.abs(kam.ox - kam.hOx) > 0.5 || Math.abs(kam.oy - kam.hOy) > 0.5) hareket = true
     kameraUygula()
     renderer.render(sahne, kamera)
-    if (hareket || sn < bitis) requestAnimationFrame(kare); else calisiyor = false
+    return hareket || sn < bitis
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) iste(300) })
 
@@ -423,10 +485,12 @@ export async function baslat({ tuval, kucuk, olay, sabitler }) {
       }
       iste(600)
     },
-    moduller(kip, cozum) { modulleriKur(cozum); modKip = kip; if (kip !== 'dagit') { dagitCb = null; dagitBitti = true } ; iste(600) },
+    moduller(kip, cozum) { modulleriKur(cozum); modKip = kip; if (kip !== 'dagit') { dagitCb = null; dagitBitti = true; dagitBas = -1e9 } ; iste(600) },
+    ipucu(ks) { ipucuSet = new Set((ks || []).map((k) => hucreK.get(k)).filter((i) => i != null)); iste(400) },
     dagit(cozum, cb) {
       modulleriKur(cozum); modlar.forEach((m) => { m.yerlesti = false; m.redOldu = false })
-      modKip = 'dagit'; dagitBas = performance.now(); dagitCb = cb; sonYerlesen = 0; dagitBitti = false
+      modKip = 'dagit'; dagitBas = performance.now(); dagitCb = cb; sonYerlesen = 0; dagitBitti = false; iyiSay = 0
+      kafalar.forEach((k, c) => k.poz.set(kolX(c % 5), 7, GIRDAP_Z))
       iste(1000)
     },
     vurgula(og) { vurguO = og; iste(900) },
