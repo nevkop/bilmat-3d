@@ -1,0 +1,298 @@
+/* BİLMAT "Dene" — 3D saat tablosu. Öğretmenin haftası (5 gün × 7 saat) metal karolardan bir tahta;
+   kullanıcı karolara dokunup sürükleyerek boyar. Fırça durumu karonun üstündeki ışıktan okunur,
+   "Kapalı" karoya kilit iner. Arkada beş öğretmenin rafı; sıradaki öğretmenin rafı parlar.
+   Performans: yalnız bir şey değişirken çizilir (boşta hiç kare çizilmez), piksel oranı en çok 1,5,
+   gölge ve son işlem yok, tek yönlü ışık + IBL (RoomEnvironment, dosya indirmez). */
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, Fog, DirectionalLight, PMREMGenerator, InstancedMesh, Mesh,
+  MeshStandardMaterial, MeshBasicMaterial, BoxGeometry, PlaneGeometry, TorusGeometry, CanvasTexture,
+  Object3D, Vector2, Vector3, Color, Raycaster, ACESFilmicToneMapping, SRGBColorSpace, DynamicDrawUsage, RepeatWrapping
+} from 'three'
+import { RoundedBoxGeometry } from '../vendor/three/addons/geometries/RoundedBoxGeometry.js'
+import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js'
+
+const sinirla = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
+const karis = (a, b, t) => a + (b - a) * t
+const sekme = (t) => { // yere çarpıp hafif seken iniş
+  const n = 7.5625, d = 2.75
+  if (t < 1 / d) return n * t * t
+  if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75
+  if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375
+  return n * (t -= 2.625 / d) * t + 0.984375
+}
+function tuvalYap(w, h, ciz) { const c = document.createElement('canvas'); c.width = w; c.height = h; ciz(c.getContext('2d'), w, h); return c }
+function yaziDoku(metin, { w = 256, h = 96, boyut = 54, renk = '#E8EBF7', zemin = null } = {}) {
+  const t = new CanvasTexture(tuvalYap(w, h, (g) => {
+    if (zemin) { g.fillStyle = zemin; g.fillRect(0, 0, w, h) }
+    g.fillStyle = renk; g.font = `800 ${boyut}px "Segoe UI", system-ui, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.fillText(metin, w / 2, h / 2 + 2)
+  }))
+  t.colorSpace = SRGBColorSpace; t.anisotropy = 4
+  return t
+}
+
+export async function baslat({ tuval, kucuk, olay, sabitler }) {
+  const { KISA, SAAT, OGLE, OGRETMENLER } = sabitler
+  const K = kucuk
+  let renderer
+  try { renderer = new WebGLRenderer({ canvas: tuval, antialias: true, alpha: true }) } catch (e) { return null }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, K ? 1.25 : 1.5))
+  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.setClearColor(0x000000, 0)
+
+  const sahne = new Scene()
+  sahne.fog = new Fog(0x070a16, 22, 48)
+  const pmrem = new PMREMGenerator(renderer)
+  sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  sahne.environmentIntensity = 0.5
+  pmrem.dispose()
+  const kamera = new PerspectiveCamera(K ? 50 : 36, 1, 0.1, 120)
+  const isik = new DirectionalLight(0xffffff, 2.0); isik.position.set(-6, 14, 9); sahne.add(isik)
+  const o = new Object3D(), renk = new Color(), v = new Vector3()
+
+  /* ---------- Yerleşim ---------- */
+  const KX = 1.66, KZ = 1.0, OGLE_ARA = 0.62
+  const kolX = (d) => (d - 2) * KX
+  const satZ = (p) => p * KZ + (p >= OGLE ? OGLE_ARA : 0)
+  const zOrta = (satZ(SAAT - 1) + -1.25) / 2
+  const anahtar = (d, p) => d * 10 + p
+
+  /* ---------- Zemin ---------- */
+  const zeminDoku = new CanvasTexture(tuvalYap(512, 512, (g, w, h) => {
+    g.fillStyle = '#0a0d18'; g.fillRect(0, 0, w, h)
+    g.strokeStyle = 'rgba(120,140,255,0.10)'; g.lineWidth = 2
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 8); g.lineTo(w, i * h / 8); g.stroke() }
+  }))
+  zeminDoku.wrapS = zeminDoku.wrapT = RepeatWrapping; zeminDoku.repeat.set(10, 10); zeminDoku.colorSpace = SRGBColorSpace
+  const zemin = new Mesh(new PlaneGeometry(90, 90), new MeshStandardMaterial({ map: zeminDoku, roughness: 0.9, metalness: 0.1 }))
+  zemin.rotation.x = -Math.PI / 2; zemin.position.set(0, -0.62, zOrta); sahne.add(zemin)
+  // Tahta gövdesi ve neon kenar
+  const genis = 5 * KX + 1.9, derin = satZ(SAAT - 1) + 2.6
+  const govde = new Mesh(new RoundedBoxGeometry(genis, 0.5, derin, 3, 0.12), new MeshStandardMaterial({ color: 0x141a2c, metalness: 0.7, roughness: 0.35 }))
+  govde.position.set(-0.45, -0.36, zOrta - 0.05); sahne.add(govde)
+  const neonMat = new MeshBasicMaterial({ color: 0x8b5cf6, toneMapped: false })
+  ;[[0, -derin / 2, genis, 0.05], [0, derin / 2, genis, 0.05]].forEach(([x, z, w]) => { const n = new Mesh(new BoxGeometry(w, 0.05, 0.05), neonMat); n.position.set(-0.45 + x, -0.1, zOrta - 0.05 + z); sahne.add(n) })
+  ;[[-genis / 2], [genis / 2]].forEach(([x]) => { const n = new Mesh(new BoxGeometry(0.05, 0.05, derin), neonMat); n.position.set(-0.45 + x, -0.1, zOrta - 0.05); sahne.add(n) })
+
+  /* ---------- Karolar (35) ---------- */
+  const N = 5 * SAAT
+  const karoGeo = new RoundedBoxGeometry(1.46, 0.2, 0.82, 3, 0.07)
+  const karoMat = new MeshStandardMaterial({ color: 0xffffff, metalness: 0.65, roughness: 0.32 })
+  const karolar = new InstancedMesh(karoGeo, karoMat, N)
+  const isikGeo = new PlaneGeometry(1.22, 0.58).rotateX(-Math.PI / 2)
+  const isiklar = new InstancedMesh(isikGeo, new MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.95 }), N)
+  const kilitGovde = new InstancedMesh(new RoundedBoxGeometry(0.42, 0.32, 0.16, 2, 0.04), new MeshStandardMaterial({ color: 0xd8dbe6, metalness: 0.9, roughness: 0.25, emissive: 0x7f1d1d, emissiveIntensity: 0.35 }), N)
+  const kilitKol = new InstancedMesh(new TorusGeometry(0.13, 0.04, 8, 18, Math.PI), new MeshStandardMaterial({ color: 0xe5e7ef, metalness: 0.95, roughness: 0.2 }), N)
+  for (const im of [karolar, isiklar, kilitGovde, kilitKol]) { im.instanceMatrix.setUsage(DynamicDrawUsage); sahne.add(im) }
+
+  const RENK = { bos: new Color('#1a2033'), kapali: new Color('#3a0d16'), istemiyor: new Color('#4a1020'), tercih: new Color('#0b3527') }
+  const ISIK = { bos: new Color('#232b48'), kapali: new Color('#7a1424'), istemiyor: new Color('#ff3b5c'), tercih: new Color('#2ff0a6') }
+  const hucreler = []
+  for (let d = 0; d < 5; d++) for (let p = 0; p < SAAT; p++) {
+    hucreler.push({ d, p, k: anahtar(d, p), x: kolX(d), z: satZ(p), durum: 'bos', govde: RENK.bos.clone(), isik: ISIK.bos.clone(), popT: -1e9, titT: -1e9, hataT: -1e9, kutT: -1e9, kilit: false, kilitT: -1e9 })
+  }
+  const hucreK = new Map(hucreler.map((h, i) => [h.k, i]))
+
+  /* ---------- Gün ve saat başlıkları (tıklanabilir) ---------- */
+  const tiklanir = []
+  const basMat = (metin) => new MeshBasicMaterial({ map: yaziDoku(metin), transparent: true, toneMapped: false })
+  const basGeo = new RoundedBoxGeometry(1.46, 0.24, 0.66, 3, 0.08)
+  const basGovdeMat = new MeshStandardMaterial({ color: 0x23284a, metalness: 0.6, roughness: 0.3, emissive: 0x312e81, emissiveIntensity: 0.25 })
+  for (let d = 0; d < 5; d++) {
+    const m = new Mesh(basGeo, basGovdeMat.clone()); m.position.set(kolX(d), 0, -1.15); sahne.add(m)
+    const y = new Mesh(new PlaneGeometry(1.3, 0.5).rotateX(-Math.PI / 2), basMat(KISA[d].toLocaleUpperCase('tr'))); y.position.set(kolX(d), 0.125, -1.15); sahne.add(y)
+    m.userData = { tur: 'gun', d }; tiklanir.push(m)
+  }
+  const saatGeo = new RoundedBoxGeometry(0.72, 0.24, 0.82, 3, 0.08)
+  for (let p = 0; p < SAAT; p++) {
+    const m = new Mesh(saatGeo, basGovdeMat.clone()); m.position.set(kolX(0) - 1.25, 0, satZ(p)); sahne.add(m)
+    const y = new Mesh(new PlaneGeometry(0.66, 0.66).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: yaziDoku(String(p + 1), { w: 128, h: 128, boyut: 72 }), transparent: true, toneMapped: false })); y.position.set(kolX(0) - 1.25, 0.125, satZ(p)); sahne.add(y)
+    m.userData = { tur: 'saat', p }; tiklanir.push(m)
+  }
+  const ogleY = new Mesh(new PlaneGeometry(5 * KX, 0.4).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: yaziDoku('ÖĞLE ARASI', { w: 1024, h: 80, boyut: 46, renk: 'rgba(196,181,253,0.85)' }), transparent: true, toneMapped: false }))
+  ogleY.position.set(0, -0.05, (satZ(OGLE - 1) + satZ(OGLE)) / 2); sahne.add(ogleY)
+
+  /* ---------- Öğretmen rafları ---------- */
+  const RAF_Z = -3.6
+  const raflar = OGRETMENLER.map((og, i) => {
+    const x = (i - 2) * 2.25
+    const g = new Mesh(new RoundedBoxGeometry(1.7, 2.3, 0.7, 3, 0.06), new MeshStandardMaterial({ color: 0x10152a, metalness: 0.7, roughness: 0.35 }))
+    g.position.set(x, 0.55, RAF_Z); sahne.add(g)
+    const modGeo = new RoundedBoxGeometry(0.62, 0.14, 0.5, 2, 0.03)
+    const mods = new InstancedMesh(modGeo, new MeshStandardMaterial({ color: new Color(og.renk).multiplyScalar(0.35), metalness: 0.6, roughness: 0.3, emissive: new Color(og.renk), emissiveIntensity: 0.35 }), 12)
+    for (let j = 0; j < 12; j++) { o.position.set(x + (j % 2 ? 0.36 : -0.36), -0.35 + Math.floor(j / 2) * 0.33, RAF_Z + 0.18); o.updateMatrix(); mods.setMatrixAt(j, o.matrix) }
+    sahne.add(mods)
+    const levha = new Mesh(new PlaneGeometry(1.9, 0.42), new MeshBasicMaterial({ map: yaziDoku(og.ad, { w: 512, h: 112, boyut: 52, renk: og.renk }), transparent: true, toneMapped: false }))
+    levha.position.set(x, 2.05, RAF_Z + 0.42); sahne.add(levha)
+    return { g, mods, levha, x }
+  })
+  let etkinRaf = -1, rafT = 0
+
+  /* ---------- Kamera: panelin kapladığı yeri hesaba katarak tahtayı ortala ---------- */
+  const panelEl = document.querySelector('[data-panel]')
+  const kam = { uzak: 16, ox: 0, oy: 0, hUzak: 16, hOx: 0, hOy: 0 }
+  let w = 0, h = 0
+  function kameraHedef() {
+    const r = panelEl ? panelEl.getBoundingClientRect() : { width: 0, height: 0, right: 0, top: h }
+    const ustH = 64
+    let alanW = w, alanH = h - ustH, merkX = w / 2, merkY = ustH + (h - ustH) / 2
+    if (w >= 900) { alanW = w - r.right - 24; merkX = r.right + alanW / 2 } else { alanH = Math.max(160, r.top - ustH); merkY = ustH + alanH / 2 }
+    const tanY = Math.tan(kamera.fov * Math.PI / 360), tanX = tanY * kamera.aspect
+    const yariW = 6.1, yariH = 6.0
+    kam.hUzak = Math.max(yariW / (tanX * (alanW / w)), yariH / (tanY * (alanH / h))) * 1.02
+    kam.hOx = -(merkX - w / 2); kam.hOy = -(merkY - h / 2)
+  }
+  const HEDEF = new Vector3(-0.2, 0, zOrta - 0.9), ACI = 56 * Math.PI / 180
+  function kameraUygula() {
+    kamera.position.set(HEDEF.x, HEDEF.y + Math.sin(ACI) * kam.uzak, HEDEF.z + Math.cos(ACI) * kam.uzak)
+    kamera.lookAt(HEDEF)
+    kamera.setViewOffset(w, h, kam.ox, kam.oy, w, h)
+  }
+  function boyutla() {
+    const nw = tuval.clientWidth, nh = tuval.clientHeight
+    if (!nw || !nh) return
+    w = nw; h = nh
+    renderer.setSize(w, h, false)
+    kamera.aspect = w / h; kamera.updateProjectionMatrix()
+    kameraHedef()
+    if (!kamIlk) { kam.uzak = kam.hUzak; kam.ox = kam.hOx; kam.oy = kam.hOy; kamIlk = true }
+    iste(600)
+  }
+  let kamIlk = false
+  addEventListener('resize', boyutla, { passive: true })
+  if (panelEl && 'ResizeObserver' in window) new ResizeObserver(() => { kameraHedef(); iste(900) }).observe(panelEl)
+
+  /* ---------- Dokunma / fare ---------- */
+  const ray = new Raycaster(), fp = new Vector2()
+  let suruk = false, sonK = -1, uzerK = -1, uzerBas = null
+  const sonXY = new Vector2()
+  function vur(e) {
+    const r = tuval.getBoundingClientRect()
+    fp.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+    ray.setFromCamera(fp, kamera)
+    const a = ray.intersectObject(karolar, false)[0]
+    const b = ray.intersectObjects(tiklanir, false)[0]
+    if (a && (!b || a.distance <= b.distance)) return { tur: 'hucre', i: a.instanceId }
+    if (b) return { tur: 'bas', m: b.object }
+    return null
+  }
+  tuval.addEventListener('pointerdown', (e) => {
+    const h_ = vur(e); if (!h_) return
+    e.preventDefault()
+    if (h_.tur === 'hucre') {
+      suruk = true; sonK = h_.i; sonXY.set(e.clientX, e.clientY); tuval.setPointerCapture(e.pointerId)
+      const c = hucreler[h_.i]; olay('hucre', { d: c.d, p: c.p, ilk: true })
+    } else { const u = h_.m.userData; olay(u.tur, u); basBas(h_.m) }
+  })
+  tuval.addEventListener('pointermove', (e) => {
+    const h_ = suruk ? null : vur(e)
+    if (suruk) {
+      // Hızlı sürüklemede hücre atlanmasın: önceki noktadan bu noktaya kadar ara noktaları da yokla
+      const dx = e.clientX - sonXY.x, dy = e.clientY - sonXY.y, adim = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8))
+      for (let s_ = 1; s_ <= adim; s_++) {
+        const r_ = vur({ clientX: sonXY.x + dx * s_ / adim, clientY: sonXY.y + dy * s_ / adim })
+        if (r_ && r_.tur === 'hucre' && r_.i !== sonK) { sonK = r_.i; const c = hucreler[r_.i]; olay('hucre', { d: c.d, p: c.p, ilk: false }) }
+      }
+      sonXY.set(e.clientX, e.clientY)
+      return
+    }
+    if (e.pointerType !== 'mouse') return
+    const yeniK = h_ && h_.tur === 'hucre' ? h_.i : -1, yeniB = h_ && h_.tur === 'bas' ? h_.m : null
+    if (yeniK !== uzerK || yeniB !== uzerBas) {
+      if (uzerBas) uzerBas.material.emissiveIntensity = 0.25
+      uzerK = yeniK; uzerBas = yeniB
+      if (uzerBas) uzerBas.material.emissiveIntensity = 0.9
+      tuval.style.cursor = h_ ? 'pointer' : ''
+      iste(250)
+    }
+  })
+  const birak = () => { suruk = false; sonK = -1 }
+  tuval.addEventListener('pointerup', birak); tuval.addEventListener('pointercancel', birak)
+  tuval.addEventListener('pointerleave', () => { if (uzerK !== -1 || uzerBas) { if (uzerBas) uzerBas.material.emissiveIntensity = 0.25; uzerK = -1; uzerBas = null; tuval.style.cursor = ''; iste(250) } })
+  function basBas(m) { m.userData.basT = performance.now(); iste(500) }
+
+  /* ---------- Kare döngüsü: yalnız gerektiğinde ---------- */
+  let calisiyor = false, bitis = 0, onceki = 0
+  function iste(ms) { bitis = Math.max(bitis, performance.now() + ms); if (!calisiyor) { calisiyor = true; onceki = 0; requestAnimationFrame(kare) } }
+  function kare(simdi) {
+    const dt = Math.min(0.05, (simdi - (onceki || simdi)) / 1000); onceki = simdi
+    const sn = performance.now()
+    let hareket = false
+    const yumus = 1 - Math.exp(-dt * 14)
+    for (let i = 0; i < N; i++) {
+      const c = hucreler[i]
+      c.govde.lerp(RENK[c.durum], yumus); c.isik.lerp(ISIK[c.durum], yumus)
+      if (Math.abs(c.isik.r - ISIK[c.durum].r) + Math.abs(c.isik.g - ISIK[c.durum].g) > 0.01) hareket = true
+      const tp = (sn - c.popT) / 380, tt = (sn - c.titT) / 420, th = (sn - c.hataT) / 500, tk = (sn - c.kutT) / 900
+      let y = 0, x = 0, parla = i === uzerK ? 0.45 : 0
+      if (tp >= 0 && tp < 1) { y += Math.sin(tp * Math.PI) * 0.28; hareket = true } else if (tp < 0) hareket = true
+      if (tt >= 0 && tt < 1) { x += Math.sin(tt * 55) * 0.09 * (1 - tt); hareket = true }
+      if (tk >= 0 && tk < 1) { parla += Math.sin(tk * Math.PI) * 2.2; y += Math.sin(tk * Math.PI) * 0.12; hareket = true } else if (tk < 0) hareket = true
+      if (i === uzerK) y += 0.05
+      o.position.set(c.x + x, y, c.z); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix()
+      karolar.setMatrixAt(i, o.matrix); karolar.setColorAt(i, c.govde)
+      o.position.y = y + 0.104; o.updateMatrix(); isiklar.setMatrixAt(i, o.matrix)
+      renk.copy(c.isik).multiplyScalar(1 + parla)
+      if (th >= 0 && th < 1) { renk.lerp(ISIK.istemiyor, (1 - th) * 0.9); hareket = true }
+      isiklar.setColorAt(i, renk)
+      // Kilit: yukarıdan düşüp karoya oturur
+      let ks = 0.001, ky = y + 0.27
+      if (c.kilit) {
+        const u = (sn - c.kilitT) / 420
+        if (u < 0) { ks = 0.001; hareket = true } else { ks = 1; ky += (1 - sekme(sinirla(u))) * 2.6; if (u < 1) hareket = true }
+      }
+      o.position.set(c.x + x, ky, c.z + 0.05); o.scale.setScalar(ks); o.updateMatrix(); kilitGovde.setMatrixAt(i, o.matrix)
+      o.position.y = ky + 0.15; o.updateMatrix(); kilitKol.setMatrixAt(i, o.matrix)
+    }
+    for (const im of [karolar, isiklar, kilitGovde, kilitKol]) im.instanceMatrix.needsUpdate = true
+    karolar.instanceColor.needsUpdate = true; isiklar.instanceColor.needsUpdate = true
+    // Başlıklar basılınca hafifçe çöker
+    for (const m of tiklanir) { const t = (sn - (m.userData.basT || -1e9)) / 300; m.position.y = t >= 0 && t < 1 ? -Math.sin(t * Math.PI) * 0.1 : 0; if (t >= 0 && t < 1) hareket = true }
+    // Raflar: etkin öğretmenin rafı öne çıkar ve parlar
+    const tr = sinirla((sn - rafT) / 600)
+    raflar.forEach((r, i) => {
+      const hedef = i === etkinRaf ? 1 : 0
+      const s = r.g.userData.s ?? 0, ns = karis(s, hedef, 1 - Math.exp(-dt * 6)); r.g.userData.s = ns
+      if (Math.abs(ns - hedef) > 0.002) hareket = true
+      r.g.position.y = 0.55 + ns * 0.35; r.mods.position.y = ns * 0.35; r.levha.position.y = 2.05 + ns * 0.35
+      r.mods.material.emissiveIntensity = 0.25 + ns * 1.5; r.levha.material.opacity = 0.45 + ns * 0.55
+    })
+    if (tr < 1) hareket = true
+    // Kamera yumuşak geçiş
+    const kk = 1 - Math.exp(-dt * 5)
+    kam.uzak = karis(kam.uzak, kam.hUzak, kk); kam.ox = karis(kam.ox, kam.hOx, kk); kam.oy = karis(kam.oy, kam.hOy, kk)
+    if (Math.abs(kam.uzak - kam.hUzak) > 0.01 || Math.abs(kam.ox - kam.hOx) > 0.5 || Math.abs(kam.oy - kam.hOy) > 0.5) hareket = true
+    kameraUygula()
+    renderer.render(sahne, kamera)
+    if (hareket || sn < bitis) requestAnimationFrame(kare); else calisiyor = false
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) iste(300) })
+
+  boyutla()
+  kameraUygula()
+  try { await renderer.compileAsync(sahne, kamera) } catch (e) { /* eski tarayıcı */ }
+  iste(800)
+  requestAnimationFrame(() => document.documentElement.classList.add('sahne-hazir'))
+
+  /* ---------- Dışarıya açılan arayüz ---------- */
+  return {
+    hucre(k, durum, anim, sira = 0) {
+      const i = hucreK.get(k); if (i == null) return
+      const c = hucreler[i], sn = performance.now()
+      c.durum = durum ? durum.firca : 'bos'
+      if (!anim) { c.govde.copy(RENK[c.durum]); c.isik.copy(ISIK[c.durum]) } else c.popT = sn + sira * 38
+      const kilit = c.durum === 'kapali'
+      if (kilit && !c.kilit) c.kilitT = anim ? sn + sira * 70 : -1e9
+      c.kilit = kilit
+      iste(anim ? 900 + sira * 70 : 200)
+    },
+    hata(ks) { const sn = performance.now(); ks.forEach((k) => { const i = hucreK.get(k); if (i != null) { hucreler[i].titT = sn; hucreler[i].hataT = sn } }); iste(600) },
+    kutla(ks) {
+      const sn = performance.now()
+      ks.forEach((k, j) => { const i = hucreK.get(k); if (i != null) hucreler[i].kutT = sn + j * 45 })
+      iste(1200 + ks.length * 45)
+    },
+    ogretmen(i) { etkinRaf = i; rafT = performance.now(); iste(900) },
+    temizle() { hucreler.forEach((c) => { c.durum = 'bos'; c.kilit = false }); iste(500) }
+  }
+}

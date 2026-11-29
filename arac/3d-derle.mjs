@@ -15,7 +15,7 @@ const CIKTI = path.join(KOK, 'assets', 'js', '3d')
 fs.rmSync(CIKTI, { recursive: true, force: true })
 
 const paket = await rolldown({
-  input: { deneyim: path.join(KOK, 'arac', '3d', 'deneyim.js') },
+  input: { deneyim: path.join(KOK, 'arac', '3d', 'deneyim.js'), dene: path.join(KOK, 'arac', '3d', 'dene.js') },
   resolve: { alias: { three: path.join(KOK, 'arac', 'vendor', 'three', 'build', 'three.module.js') } },
   treeshake: true
 })
@@ -25,18 +25,22 @@ const { output } = await paket.write({
   minify: true,
   entryFileNames: '[name].js',
   chunkFileNames: '[name]-[hash].js',
-  banner: (parca) => parca.name === 'sahne'
-    ? '/*! three.js r187 · MIT Lisansı · Copyright © 2010-2026 three.js authors · https://github.com/mrdoob/three.js */'
-    : '/*! BİLMAT · deneyim.js */'
+  banner: (parca) => parca.isEntry
+    ? '/*! BİLMAT · ' + parca.name + '.js */'
+    : '/*! BİLMAT · three.js r187 içerir · MIT Lisansı · Copyright © 2010-2026 three.js authors · https://github.com/mrdoob/three.js */'
 })
 await paket.close()
 for (const o of output) if (o.type === 'chunk') console.log(o.fileName.padEnd(16), (o.code.length / 1024).toFixed(1) + ' KB')
 
-// Önbellek: index.html'deki ?v= değerini betiğin içeriğine göre yenile (parça adları zaten özetli)
-const giris = output.find((o) => o.type === 'chunk' && o.isEntry)
-const ozet = crypto.createHash('sha256').update(giris.code).digest('hex').slice(0, 10)
-const sayfa = path.join(KOK, 'index.html')
-const cssOzet = crypto.createHash('sha256').update(fs.readFileSync(path.join(KOK, 'assets', 'css', 'deneyim.css'))).digest('hex').slice(0, 10)
-const html = fs.readFileSync(sayfa, 'utf8').replace(/assets\/css\/deneyim\.css\?v=[\w-]+/g, 'assets/css/deneyim.css?v=' + cssOzet).replace(/assets\/js\/3d\/deneyim\.js\?v=[\w-]+/g, 'assets/js/3d/deneyim.js?v=' + ozet)
-fs.writeFileSync(sayfa, html)
-console.log('index.html → v=' + ozet)
+// Önbellek: sayfalardaki ?v= değerlerini içeriğe göre yenile (parça adları zaten özetli)
+const ozetle = (metin) => crypto.createHash('sha256').update(metin).digest('hex').slice(0, 10)
+const girisOzet = Object.fromEntries(output.filter((o) => o.type === 'chunk' && o.isEntry).map((o) => [o.name, ozetle(o.code)]))
+const cssOzet = Object.fromEntries(['deneyim', 'dene'].map((a) => [a, ozetle(fs.readFileSync(path.join(KOK, 'assets', 'css', a + '.css')))]))
+for (const ad of ['index.html', 'dene.html']) {
+  const sayfa = path.join(KOK, ad)
+  let html = fs.readFileSync(sayfa, 'utf8')
+  for (const [a, oz] of Object.entries(cssOzet)) html = html.replace(new RegExp('assets/css/' + a + '[.]css[?]v=[A-Za-z0-9_-]+', 'g'), 'assets/css/' + a + '.css?v=' + oz)
+  for (const [a, oz] of Object.entries(girisOzet)) html = html.replace(new RegExp('assets/js/3d/' + a + '[.]js[?]v=[A-Za-z0-9_-]+', 'g'), 'assets/js/3d/' + a + '.js?v=' + oz)
+  fs.writeFileSync(sayfa, html)
+}
+console.log('sayfalar →', JSON.stringify(girisOzet))

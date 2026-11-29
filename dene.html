@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BİLMAT — Dene: programı siz kurun</title>
+  <meta name="description" content="Öğretmen isteklerini BİLMAT'ın fırçalarıyla işleyin, dağıt düğmesine basın: ders ve nöbet programı hazır. Tarayıcıda çalışan etkileşimli öğretici.">
+  <meta name="theme-color" content="#070A16">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <script>
+    /* Sade mod kararı (ana sayfayla aynı): 3D yoksa öğretici düz tabloyla yürür. */
+    (function () {
+      var h = document.documentElement, sade = false, t = null;
+      try { t = localStorage.getItem('bilmat-sade'); } catch (e) {}
+      var n = navigator, c = n.connection || {};
+      var hareketAz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var zayif = (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || (n.deviceMemory && n.deviceMemory <= 2) || c.saveData === true;
+      var gl = false;
+      try { var k = document.createElement('canvas'); gl = !!(window.WebGL2RenderingContext && k.getContext('webgl2')) || !!k.getContext('webgl'); } catch (e) {}
+      if (t === '1') sade = true; else if (t === '0') sade = !gl; else sade = hareketAz || zayif || !gl;
+      h.classList.add(sade ? 'sade' : 'canli', 'dene-kok');
+      if (hareketAz) h.classList.add('hareket-az');
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/deneyim.css?v=703bd7ee8c">
+  <link rel="stylesheet" href="assets/css/dene.css?v=342e027fdc">
+</head>
+<body class="dene-sayfa">
+<div class="dene-sahne" aria-hidden="true"><canvas id="dene-tuval"></canvas></div>
+
+<header id="ust" class="dene-ust">
+  <div class="ust-ic">
+    <a href="index.html" class="marka" aria-label="BİLMAT ana sayfa">
+      <img src="assets/img/logo-mark.png" alt="" width="36" height="36">
+      <span>BİLMAT</span>
+    </a>
+    <nav class="ust-nav" aria-label="Ana menü">
+      <a href="index.html">Nasıl çalışır?</a>
+      <a href="index.html#ozellikler">Özellikler</a>
+      <a href="index.html#videolar">Videolar</a>
+      <a href="dene.html" aria-current="page" class="etkin">Dene</a>
+    </nav>
+    <div class="ust-sag">
+      <button type="button" class="sade-dugme ses-dugme" data-ses aria-pressed="true" title="Sesleri aç / kapat">
+        <svg viewBox="0 0 24 24" aria-hidden="true" data-ses-acik><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" data-ses-kapali hidden><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>
+        <span data-ses-yazi>Ses açık</span>
+      </button>
+      <a href="index.html#indir" class="dugme dugme-ana dugme-kucuk ust-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Ücretsiz İndir</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="icerik" class="dene-ana">
+  <!-- Sade modda (ya da 3D yoksa) tablo burada HTML olarak çizilir -->
+  <div class="duz-tahta" data-duz-tahta hidden></div>
+
+  <section class="dene-panel" data-panel aria-live="polite">
+    <div class="panel-ic" data-panel-ic></div>
+    <div class="panel-alt">
+      <div class="noktalar" data-noktalar aria-hidden="true"></div>
+      <div class="panel-dugmeler">
+        <button type="button" class="dugme dugme-cam dugme-kucuk" data-geri>Geri</button>
+        <button type="button" class="dugme dugme-cam dugme-kucuk" data-otomatik title="Doğru adımları sizin yerinize yapar">Göster</button>
+        <button type="button" class="dugme dugme-ana dugme-kucuk" data-devam disabled>Devam</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="dene-uyari" data-uyari role="status" aria-live="assertive"></div>
+</main>
+
+<script type="module" src="assets/js/3d/dene.js?v=a55e4849af"></script>
+</body>
+</html>
