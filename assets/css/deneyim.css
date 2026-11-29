@@ -433,3 +433,16 @@ svg.dolu { fill: currentColor; stroke: none; }
   .canli .giris-alt { font-size: 15px !important; }
   .canli .kaydir-ipucu { display: none; }
 }
+
+/* ================= v3 ================= */
+.istatistik { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.istatistik div { padding: 10px 8px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--cizgi); text-align: center; }
+.istatistik b { display: block; font-size: 1.45rem; line-height: 1.1; font-variant-numeric: tabular-nums; background: var(--egim); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.istatistik span { font-size: 12.5px; color: var(--yazi-3); }
+.onem-liste { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--yazi-2); font-size: 15px; }
+.onem-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+/* Bölüm başında sahne arası: modüller bölümün şeklini alır */
+.canli .icerik-bolum { padding-top: 0; background: linear-gradient(180deg, transparent 0, transparent 50vh, rgba(7, 10, 22, .8) 66vh, rgba(7, 10, 22, .8) calc(100% - 90px), rgba(7, 10, 22, 0) 100%); }
+.canli .sahne-arasi { height: 62vh; }
+.sade .sahne-arasi { display: none; }
+@media (max-width: 767px) { .canli .sahne-arasi { height: 56vh; } .istatistik b { font-size: 1.2rem; } }
