@@ -100,9 +100,7 @@ if (!sade && !hareketAz) {
     if (!a) return
     const href = a.getAttribute('href') || ''
     if (a.matches('[data-video-ac], [data-video]')) gonder('video', e)
-    else if (a.matches('[data-buyut]')) gonder('resim', e)
     else if (a.matches('[data-indir]') || /\.pdf$/i.test(href)) gonder('indir', e)
-    else if (href.startsWith('#') && href.length > 1) gonder('menu', e)
   }, true)
 }
 

@@ -542,8 +542,7 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
   addEventListener('bilmat-surpriz', (e) => {
     const d_ = e.detail || {}, x = d_.x ?? innerWidth / 2, y = d_.y ?? innerHeight / 2
     sonKaydirma = performance.now()
-    if (d_.tur === 'menu') { efPatlat(x, y, NEON[(Math.random() * NEON.length) | 0], 0.7); warpBas = performance.now() }
-    else if (d_.tur === 'video') {
+    if (d_.tur === 'video') {
       warpBas = performance.now()
       setTimeout(() => {
         const v_ = document.getElementById('video'), r = v_ && v_.getBoundingClientRect()
@@ -552,7 +551,6 @@ export async function baslat({ tuval, hud, kucuk, sadeyeGec, kaliteSabit, fpsGos
         kose.forEach(([kx, ky], i) => setTimeout(() => efPatlat(kx, ky, renkler[i], 0.55), i * 110))
       }, 260)
     }
-    else if (d_.tur === 'resim') { efPatlat(x, y, '#67E8F9', 0.8); setTimeout(() => efPatlat(innerWidth / 2, innerHeight / 2, '#A78BFA', 1.1), 280) }
     else if (d_.tur === 'indir') { efPatlat(x, y, '#FBBF24', 0.8); setTimeout(() => efPatlat(x, y, '#34D399', 0.5), 160) }
   })
   function warpUygula() {
