@@ -380,7 +380,8 @@ svg.dolu { fill: currentColor; stroke: none; }
 .sahne-vinyet { position: absolute; inset: 0; background:
   radial-gradient(120% 90% at 60% 45%, transparent 55%, rgba(4, 6, 14, .75) 100%),
   linear-gradient(90deg, rgba(7, 10, 22, .55) 0%, transparent 42%); }
-#ust, main, footer.alt { position: relative; z-index: 2; }
+main, footer.alt { position: relative; z-index: 2; }
+#ust { z-index: 50; } /* menü içerik katmanının üstünde kalmalı */
 #ust { position: fixed; }
 .adimlar { margin-top: 0; }
 .adim { min-height: 118vh; }
